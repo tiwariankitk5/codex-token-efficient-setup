@@ -1,0 +1,2 @@
+# Reasoning
+Choose effort by risk, complexity and uncertainty, not prompt length. Prefer low for clear reversible edits, medium for routine implementation, high for security, concurrency, migrations and repeated failures. Confirm host/model support. Use the native default if unknown. Do not lower required verification under quota pressure.

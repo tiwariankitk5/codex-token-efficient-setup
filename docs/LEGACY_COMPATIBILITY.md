@@ -1,0 +1,2 @@
+# Legacy compatibility
+Keep README Windows setup, templates/AGENTS.md, templates/PROGRESS.md and tools/usage_analyzer.py and tools/task_measure.py command interfaces intact. Preserve all 11 baseline regression cases. Existing reports are observations, not subscription savings. New portable policies do not require the legacy tools. Runtime capability checks must distinguish local verification from documentation.

@@ -1,0 +1,2 @@
+# Memory and handoff
+L0 active task: objective and acceptance criteria. L1 project checkpoint: revision, milestones, decisions, tests, blockers and next action. L2 stable project knowledge: architecture and contracts. L3 historical knowledge: resolved issues and ADRs. Store only relevant nonsecret facts, retrieve selectively, verify freshness against working tree. Prune at milestones. No mandatory external storage.

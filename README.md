@@ -1,5 +1,7 @@
 # Token-efficient Codex setup on Windows
 
+> **AgentOptimizer preview:** This repository is evolving into a portable coding-agent optimization skill. Start with [the standalone skill](skills/agent-optimizer/SKILL.md), [quick start](docs/QUICKSTART.md), [architecture](docs/ARCHITECTURE.md) and [release status](docs/RELEASE_STATUS.md). The original Windows setup guide below remains supported as a legacy workflow. No verified savings or automatic runtime switching are claimed.
+
 A Windows-first, local-first guide to reducing avoidable Codex context and execution overhead. Includes optional Caveman, Ponytail, RTK, ripgrep and Serena integrations, bounded project checkpoints, and a Python session-usage analyzer. Designed for desktop and CLI users.
 
 > This is an independent community guide, not an official OpenAI product. These tools may reduce redundant work, but no reduction in subscription consumption has been established. They cannot remove subscription limits. Review third-party code and hooks before running them.

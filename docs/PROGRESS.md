@@ -1,7 +1,7 @@
 # Project checkpoint
 
 ## Objective and state
-Increase useful verified coding work within existing Codex subscription limits by reducing avoidable context and execution overhead. Repository main; last audited revision 22d12a067dfbcbb2880421e46ceabe10800ededb. Audit and workflow documents plus updated templates are local changes, not committed. Untracked `.serena/` appeared during runtime checks; provenance/content not reviewed, do not stage blindly.
+Increase useful verified coding work within existing Codex subscription limits by reducing avoidable context and execution overhead. Release verified at `1a261e9` on `main`. The checkout was clean and matched the local `origin/main` reference. Git tracks the checkpoint, release README, templates and measurement tools, and ignores `.serena/`.
 
 ## Verified milestones
 - Phase 1: ten audit docs created; original tracked files unchanged at audit completion.
@@ -14,6 +14,7 @@ Increase useful verified coding work within existing Codex subscription limits b
 - Phase 9, resumed maintenance task (2026-12-06, revision 22d12a0): used the checkpoint and targeted native reads. Fixed cross-file masking of invalid cache deltas in task_measure.compare. Two regression cases reproduced incorrect uncached counts of 90 and 180 before the fix. Full suite passed 11 tests afterward.
 - External PowerShell measurement succeeded despite the separate sandbox temporary-state failure: one matched file, zero excluded/missing/unreadable files; 458686 input, 451840 cached, 6846 uncached, 1803 output, 460489 total, 9 reported reasoning tokens. Observation window approximately 172 seconds, not agent execution time. No attributable quota change; unlike the first review task, this was implementation. No causal comparison.
 - Phase 10 operational release preparation: README revised, rollback documented, local Serena data and usage snapshots excluded. Comparative effectiveness remains unproven.
+- Release verification at `1a261e9`: all 11 tests passed with native Python. A 22.5-second observation through test completion matched one changed file with zero excluded, missing or unreadable files. Input 125704, cached 124288, uncached 1416, output 464, total 126168. The window ends before this checkpoint edit. Quota impact is unknown.
 
 ## Next action
 Return to normal project development. When useful, capture start and finish from an external shell using the same persistent private state path outside Git, starting before inspection. Follow PERSONAL_COMPARISONS.md. Evidence-based selection remains pending; native commands are the conservative default.

@@ -1,0 +1,2 @@
+# Privacy
+No hidden collection, external telemetry, credentials, prompts or raw session content are exported by the controller. Local Codex usage is read only on explicit request. Keep session logs and observation state outside version control. Potential repeated operations are hashed in memory, not persisted. Checkpoint inspection reports size and revision mention rather than contents. Runtime probes read executable version only; no authentication probes.

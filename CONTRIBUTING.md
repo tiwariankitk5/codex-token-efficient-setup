@@ -1,0 +1,2 @@
+# Contributing
+Run python -B -m unittest discover -s tests -v from the repository root. Preserve the legacy entrypoints and distinguish documented capabilities from verified behavior. Add synthetic fixtures for telemetry and mocked adapter tests. Never include private logs or unsupported savings claims. Keep optional integrations opt-in. Licensing must be clarified by the owner before external redistribution.

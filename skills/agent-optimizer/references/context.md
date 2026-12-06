@@ -1,0 +1,2 @@
+# Context and cache
+Use actual host-reported occupancy only. Below 50% continue; 50–70% avoid unnecessary additions; 70–85% consider compaction; above 85% consider a verified handoff. These are provisional thresholds. Preserve relevant stable prefixes, tool definitions and session continuity where beneficial. Cache-hit fraction is not quota savings. Never confuse cumulative tokens with occupancy.

@@ -1,0 +1,6 @@
+# AgentOptimizer migration audit
+Baseline: main at 1a261e9; 11 existing unittest cases passed on Windows. The working checkpoint has user edits; preserve them.
+The tracked tree contains 24 files: manual Windows setup README, research/workflow documents, two templates, two telemetry scripts and two test modules. No packaged controller or installer exists. Existing usage_analyzer parses cumulative Codex JSONL counters, validates cache accounting and excludes resets; task_measure compares matched existing sessions and excludes new files. Keep both entrypoints unchanged.
+Existing policy defaults to native tools; RTK, Serena, Caveman and Ponytail are optional. Their causal token/quota benefit is unestablished. Existing instructions assume Codex, PowerShell and CODEX_HOME; separate portable guidance from host-specific instructions.
+Privacy: ignore local session JSONL, Serena state, environment files and measurement snapshots; do not export raw logs or inspect credentials. No license file is tracked; redistribution licensing needs owner review.
+Migration: add standalone skill and deterministic controller without replacing legacy files. Add tests before runtime execution. No automatic global settings changes or paid runs. Full historical documentation and upstream capability review remain pending.

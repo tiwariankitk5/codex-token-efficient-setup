@@ -1,0 +1,7 @@
+# Redundant execution detection
+
+The bounded in-memory tracker accepts normalized events with `kind`, `operation`, optional `state`, `scope`, `exit_code` and `required_verification`. Supported kinds are read, search, command, test and retrieval. State must represent relevant workspace contents and environment, not simply a Git commit when uncommitted changes exist. Scope must distinguish working directory and relevant environment. Identical operations with unknown state are counted separately as unscoped repetitions. Required verification is excluded when explicitly identified. Failed retries require repeated nonzero exit codes under the same supplied state.
+
+Live Codex JSONL integration observes completed command-execution items with unique IDs. Workspace state, scope and verification intent are not inferred from these events. No command text, outputs or hashes are exported in the redundancy report. Tracking is bounded and reports evicted operation keys; live item ID tracking stops after 4096 IDs. The live integration does not yet distinguish reads, searches and tests from arbitrary shell commands. Synthetic tests verify event handling; live redundancy capture has not yet been independently validated.
+
+Recommendations are advisory. Never skip necessary tests, retries after state changes, security checks or required verification. No operations are automatically blocked, and candidate counts are not estimates of tokens or subscription usage saved.

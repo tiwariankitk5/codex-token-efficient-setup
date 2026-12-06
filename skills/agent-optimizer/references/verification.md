@@ -1,0 +1,2 @@
+# Verification
+Use focused tests while editing and full regression checks before completion. Record exact outcomes, failures and limits. Do not treat simulated adapter tests as live model execution. Compare equivalent tasks on identical revisions and retain failed attempts. Keep observed tokens, estimated cost, actual billing and subscription quota separate.
