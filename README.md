@@ -1,8 +1,25 @@
 # Token-efficient Codex setup on Windows
 
-A practical, step-by-step guide to Caveman, Ponytail, RTK, ripgrep, Serena, global `AGENTS.md` and project progress checkpoints. Designed for Codex desktop users as well as CLI users.
+A Windows-first, local-first guide to reducing avoidable Codex context and execution overhead. Includes optional Caveman, Ponytail, RTK, ripgrep and Serena integrations, bounded project checkpoints, and a Python session-usage analyzer. Designed for desktop and CLI users.
 
-> This is an independent community guide, not an official OpenAI product. These tools can reduce redundant work and context, but cannot remove subscription limits. Review third-party code and hooks before running them.
+> This is an independent community guide, not an official OpenAI product. These tools may reduce redundant work, but no reduction in subscription consumption has been established. They cannot remove subscription limits. Review third-party code and hooks before running them.
+
+## Recommended default
+
+Use native Codex commands, targeted searches, concise global instructions and bounded checkpoints for resumed work. Keep RTK automatic activation disabled; use RTK only for explicitly requested comparisons. Caveman, Ponytail and Serena are optional, not mandatory. Match reasoning effort to task complexity and preserve correctness and security.
+
+Terminal-output compression is not equivalent to model token savings or subscription savings. See the [research review](docs/RESEARCH_FINDINGS.md), [limitations](docs/LIMITATIONS.md) and [personal observation protocol](docs/PERSONAL_COMPARISONS.md).
+
+### Measure existing usage locally
+
+With Python installed, run from this repository:
+
+```powershell
+python -B tools/usage_analyzer.py --latest 3 --per-file
+python -B -m unittest discover -s tests -v
+```
+
+For before/after measurement during ordinary coding, see [usage analyzer instructions](docs/USAGE_ANALYZER.md). No additional model calls or packages are required. Local session summaries are not invoices or precise task-attributed quota measurements. Keep measurement state private.
 
 ## Contents
 
@@ -59,7 +76,7 @@ npx.cmd skills add DietrichGebert/ponytail --skill ponytail -a codex -g
 
 These commands use the skills installer; check the upstream documentation and available skill names if they change. The Caveman upstream also documents a hook-enabled installer for supported Codex CLI installations; use it only if deterministic session-start activation is desired and review any existing hooks before merging. The skills-only route is adequate for explicit selection.
 
-Check for the `SKILL.md` files in the installed directories and inspect their front matter (`name`, `description`). Restart Codex. In the **Codex prompt box**, select or type `$caveman` and `$ponytail`. Do not enter these in PowerShell: `$` denotes a PowerShell variable. Global instructions encourage selection but do not guarantee automatic invocation.
+Check for the `SKILL.md` files in the installed directories and inspect their front matter (`name`, `description`). Restart Codex. In the **Codex prompt box**, select or type `$caveman` and `$ponytail`. Do not enter these in PowerShell: `$` denotes a PowerShell variable. Use explicit selection only when appropriate; availability does not guarantee invocation or efficiency.
 
 ## 3. Global instructions
 
@@ -69,7 +86,7 @@ Open your user-level instruction file:
 notepad (Join-Path $ch 'AGENTS.md')
 ```
 
-Append the relevant content from [templates/AGENTS.md](templates/AGENTS.md), preserving any existing instructions and RTK references. Save as `AGENTS.md`, not `AGENTS.md.txt`. Verify using `Get-Content (Join-Path $ch 'AGENTS.md')`. Markdown headings should start with `#`, not `\#`.
+Merge the relevant content from [templates/AGENTS.md](templates/AGENTS.md), preserving unrelated instructions and avoiding duplicates. For the native-command default, remove only the RTK instruction reference and its automatic hook after backing up and reviewing the configuration. Save as `AGENTS.md`, not `AGENTS.md.txt`. Verify using `Get-Content (Join-Path $ch 'AGENTS.md')`. Markdown headings should start with `#`, not `\#`.
 
 Codex discovers global and project instructions according to its instruction hierarchy. Project-specific rules belong in a repository-level `AGENTS.md`. Keep instructions short and avoid duplicated content.
 
@@ -86,12 +103,11 @@ Restart PowerShell or refresh its PATH:
 $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
 rtk --version
 rg --version
-rtk init -g --codex
 ```
 
-Review the installer's changes and telemetry choice. Anonymous telemetry is optional; disable it with `rtk telemetry disable` if desired. The tested installer added `RTK.md`, a reference in global `AGENTS.md`, and a `PreToolUse` hook in `hooks.json` invoking `rtk hook codex` with matcher `Bash`. Do not replace other hooks. Restart Codex and review/trust the hook only if you understand its behavior.
+RTK installation is optional. Do not run `rtk init -g --codex` for the recommended native-command setup. That historical opt-in command added `RTK.md`, a global instruction reference and a `PreToolUse` Bash hook. If previously enabled, back up the files, remove only that RTK hook and instruction reference, preserve all other hooks and restart Codex. Anonymous telemetry is optional; inspect the installed version's help. See [RTK workflow](docs/RTK_WORKFLOW.md).
 
-From a Git repository:
+For an explicitly requested manual comparison, from a Git repository:
 
 ```powershell
 rtk git status
@@ -159,7 +175,7 @@ if (!(Test-Path 'docs/PROGRESS.md')) {
 }
 ```
 
-Populate the template with real milestones, Git state, verified test outcomes and the next concrete task. Keep it concise and free of secrets. Review the file before committing:
+Populate the template with real milestones, Git state, verified test outcomes and the next concrete task. Aim for 300–600 words or less where practical, replace stale state and keep it free of secrets. Review the file before committing:
 
 ```powershell
 git add docs/PROGRESS.md
@@ -173,13 +189,13 @@ A checkpoint is ordinary project documentation, not an automatically loaded Code
 After restarting Codex, check the skill selector, MCP settings and hook approval interface. Then run this small prompt in a project, not in PowerShell:
 
 ```text
-Verify Caveman and Ponytail are available, global instructions apply,
-RTK automatically processes a supported command, and Serena can activate
-this project and locate a known symbol. Read docs/PROGRESS.md if present.
+Verify the intended global instructions are present and native Git works
+in the authorized project. Check optional skills only when relevant.
+If explicitly testing RTK or Serena, verify actual invocation separately.
 Report PASS/FAIL with evidence. No installation, broad scans or source edits.
 ```
 
-For RTK, compare `rtk gain` before and after the agent executes a supported ordinary command. For Serena, confirm a successful actual tool call, not just a settings entry. Do not claim success based only on the agent saying it is configured.
+For optional RTK tests, distinguish explicit compression, automatic interception and tracking; do not enable hooks solely to obtain a savings metric. For Serena, confirm a successful actual tool call, not just a settings entry. Do not claim success based only on the agent saying it is configured.
 
 ## 8. Daily workflow
 
@@ -217,7 +233,8 @@ Observed in a Windows PowerShell setup on 6 December 2026:
 - Two manual Git commands: 45 estimated original tokens, 37 compressed, 8 saved (17.8%). This is a tiny sample of terminal output, not a benchmark or account-wide usage measurement.
 - Serena 2.1.0 installed and initialized. Automatic Codex detection failed; the manual configuration was written and CLI arguments confirmed.
 - A project checkpoint was created and committed; Git working tree was clean.
-- **Pending:** live Serena tool invocation, automatic RTK hook execution, skill selection and instruction loading in Codex. Fresh-install reproduction of every command has not been independently tested.
+- Subsequent checks confirmed explicit RTK compression inside the correct Codex workspace and live Serena navigation in another workspace. Automatic RTK interception and sandbox-local RTK tracking were not demonstrated; default activation was subsequently removed with backups. Updated global instructions were observed in context, but automatic loading was not independently isolated.
+- The local analyzer and task measurement utilities passed 11 automated tests. Two observational tasks are not comparable controlled experiments. No subscription savings established. Fresh-install and cross-platform reproduction remain unverified.
 
 Official upstream resources (check for version changes):
 

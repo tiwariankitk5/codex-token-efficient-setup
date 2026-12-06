@@ -1,0 +1,4 @@
+# Backlog
+P0 after user reviews Phase 1: build offline read-only usage analyzer with synthetic fixtures; observe normal tasks without extra runs; review minimal global rules as a diff (backup and separate authorization before applying); bound checkpoint; targeted searches and appropriate effort; verify RTK hook in correct worktree; verify Serena in representative isolated repo.
+P1: native baseline isolation, manifest and verifier; authorized small pilot; compression safety; individual then combined treatments; deterministic policy only after evidence. P2: portability checks, authorized holdout campaign and public redacted report.
+Personal success: verified tasks, fewer avoidable calls and repeated reads, measured task tokens/time and available quota observations without quality regression. No quota increase promise. Preserve original README/templates. No SAGA-HEAL production edits, installs or paid runs.

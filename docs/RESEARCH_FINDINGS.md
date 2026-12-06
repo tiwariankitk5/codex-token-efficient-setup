@@ -1,0 +1,6 @@
+# Research findings
+Sources (accessed 2026-12-06):
+- https://blog.jetbrains.com/ai/2026/07/rtk-claude-code-token-savings/
+- https://arxiv.org/abs/2607.12161 (v3, 2 Aug 2026)
+JetBrains: paired stock Claude Code 2.1.201 versus RTK 0.43.0, Sonnet 5, 86 SkillsBench tasks, Docker verifiers, low/high effort, 425 trials. Low effort median paired cost +7.6%, turns +13.8%; high effort cost +0.1%, inconclusive. Native tool bypass, truncation and cache rereads limit benefit. Clean-pair exclusions, compatibility failure, limited repetition and different versions/platform constrain transfer.
+Weinberger & Hozez: prespecified paired campaign, 2908 billed Claude Code runs (2848 analyzed), 103 tasks, seven repositories, three models. Estimated tool output reduction of 38% coincided with +6.8% paired cost (95% CI +2.8 to +11.3). Exact edit-anchor damage reduced patch application in a separate Go evaluation. Cache costs dominated; some billed cost remained unexplained. These are published third-party results, not our measurements. Headless API cost is not interactive subscription consumption. Our Codex runtime requires independent validation. Prioritize correctness, task-level efficiency and cache-aware reporting; treat RTK estimates as local output metrics only.

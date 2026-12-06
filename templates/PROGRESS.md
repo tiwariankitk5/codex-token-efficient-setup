@@ -1,21 +1,23 @@
-# Project progress
+# Project checkpoint
 
-## Current task
+<!-- Keep this current, ideally 300–600 words or less. Replace stale state; do not append a session log. Never include secrets. -->
+
+## Current objective and state
 - Objective:
-- Branch and last verified commit:
+- Branch / last verified revision:
+- Relevant uncommitted changes:
 
-## Completed
-- Record verified milestones only.
-
-## Next actions
-- Record the next concrete incomplete task.
+## Verified milestones and decisions
+- Completed work (include relevant paths or commit references):
+- Important decisions and constraints (link durable architecture docs rather than copying them):
 
 ## Verification
-- Commands run and actual outcomes:
-- Not yet verified:
+- Last relevant commands and actual outcomes:
+- Pending checks or known failures:
 
-## Blockers and decisions
-- Record unresolved issues and important decisions.
+## Blockers and next action
+- Current blocker, if any:
+- Next concrete task and acceptance criteria:
 
-## Resume
-Read applicable AGENTS.md instructions, verify Git state, and resume the requested task. Avoid repeating completed work. Update this checkpoint after meaningful milestones.
+## Resume procedure
+When resuming this work, read applicable instructions and this checkpoint, verify relevant Git state, and inspect only the source needed for the next task. Treat stale or unverified claims as hypotheses. Update at meaningful milestones and prune obsolete entries; retain durable decisions in dedicated documentation.

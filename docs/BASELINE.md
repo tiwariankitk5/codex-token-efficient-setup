@@ -1,0 +1,4 @@
+# Baseline
+E00 is native Codex, not the currently optimized installation. Pin guide revision 22d12a067dfbcbb2880421e46ceabe10800ededb. Isolate config, worktree and sessions; retain native tools and truncation. Verify effective config rather than assume isolation.
+User-supplied uncontrolled checkpoint: 168510 input, 153472 cached, 15038 derived uncached, 1194 output, 169704 total, 91.075% cached proportion; latest call total 30899; context capacity 258400. Codex 0.174.0-alpha.17, gpt-6.2-astra medium. Not a task baseline or billing measurement.
+Observe normal work first: task boundaries, status, verifier, usage deltas, elapsed time, turns, quota snapshots where available. No extra paid runs. Manifest: task ID, revision, config fingerprint, model/effort, platform, verifier revision, cache condition and run order.

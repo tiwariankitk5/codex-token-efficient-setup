@@ -1,0 +1,4 @@
+# Proposed deterministic policy
+ENABLE only when held-out task evidence supports improvement and quality gates pass. CONDITIONAL when a validated workload-specific rule applies. DISABLE for demonstrated harm or incompatibility. INSUFFICIENT_EVIDENCE otherwise; default native.
+Current empirical status for all six treatments: INSUFFICIENT_EVIDENCE. Operational suggestions (not proven): targeted native search first; RTK optional on safe commands only; Caveman only for communication; Ponytail only if architecture/security intact; Serena on complex symbol navigation; checkpoint for long/multi-session tasks. No automatic changes in Phase 1.
+Proposed checkpoint budget 300–600 words, review at milestones and prune obsolete entries; record objective, verified revision, decisions, tests, blocker and next action. Never append all logs. Verify Git state before reuse. Reasoning effort proportionate to task, not blanket low. No additional LLM for policy selection.

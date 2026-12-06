@@ -1,0 +1,9 @@
+# Native-command observation 01 — 2026-12-06
+
+Task: read-only review of tools/usage_analyzer.py and its tests, native commands without RTK, as reported by the desktop reviewer. Three P2 issues identified; five existing analyzer tests passed. Agent-reported duration 23 seconds; external observation window approximately 91 seconds. Model/effort not independently verified. Existing optimized instructions remain active, so this is an operational native-command baseline, not isolated E00.
+
+User-provided before/after result: one matched changed file, zero missing/excluded/unreadable files. Input 123330; cached input 116736; uncached input 6594; output 974; total 124304; reasoning output reported 0; cache write reported 0. Cached input proportion 94.65%. No attributable subscription delta or billing data. Attribution assumes no concurrent activity in the matched file. Single observation, not evidence of comparative savings.
+
+Review findings: partial snapshots hiding counter decreases, invalid cache counts masked by aggregation, unhashable malformed event types aborting parsing. All three addressed in usage_analyzer.py with regression tests. An initial patch misplaced aggregate logic and failed tests; corrected before final verification. Full suite subsequently passed 10 tests. Task-measurement edge cases and independent review remain relevant; no claim of universal correctness.
+
+Next: observe necessary ordinary tasks rather than repeatedly rerunning this review. Record equivalent workload, model/effort, elapsed time, outcome and usage. Keep RTK disabled by default; compare treatments only when authorized and useful.
