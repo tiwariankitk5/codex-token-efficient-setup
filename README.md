@@ -1,14 +1,31 @@
-# Token-efficient Codex setup on Windows
+# AgentOptimizer — native first (P0)
 
-> **AgentOptimizer preview:** This repository is evolving into a portable coding-agent optimization skill. Start with [the standalone skill](skills/agent-optimizer/SKILL.md), [quick start](docs/QUICKSTART.md), [architecture](docs/ARCHITECTURE.md) and [release status](docs/RELEASE_STATUS.md). The original Windows setup guide below remains supported as a legacy workflow. No verified savings or automatic runtime switching are claimed.
+> **P0 status (2026-12-06, branch `refactor/p0-native-first`):** Native execution is now the default. The optimizer adds no prompt content, makes no controller call, discovers no session budget, and activates no optional integration unless you explicitly ask for it. No savings are claimed — no benchmark has been run under the frozen protocol yet. See [P0 completion report](docs/P0_COMPLETION_REPORT.md), [revised architecture](docs/REVISED_ARCHITECTURE.md), [overhead audit](docs/OVERHEAD_AUDIT.md), [optimization decisions](docs/OPTIMIZATION_DECISIONS.md) and [benchmark protocol v1.0.0](docs/BENCHMARK_PROTOCOL.md).
 
 A Windows-first, local-first guide to reducing avoidable Codex context and execution overhead. Includes optional Caveman, Ponytail, RTK, ripgrep and Serena integrations, bounded project checkpoints, and a Python session-usage analyzer. Designed for desktop and CLI users.
 
 > This is an independent community guide, not an official OpenAI product. These tools may reduce redundant work, but no reduction in subscription consumption has been established. They cannot remove subscription limits. Review third-party code and hooks before running them.
 
-## Recommended default
+## Recommended default — native execution
 
-Use native Codex commands, targeted searches, concise global instructions and bounded checkpoints for resumed work. Keep RTK automatic activation disabled; use RTK only for explicitly requested comparisons. Caveman, Ponytail and Serena are optional, not mandatory. Match reasoning effort to task complexity and preserve correctness and security.
+Run the task natively, with the host's own tools, settings, permissions and verification, and the task sent verbatim:
+
+```powershell
+python -m agent_optimizer native codex "implement the next task"
+# Preview only (no model run): omit --execute.
+# Authorize one read-only model run: add --execute.
+python -m agent_optimizer native codex "implement the next task" --execute
+```
+
+`native` adds no skill invocation, no controller call, no appended guidance, no memory or retrieval injection, no budget discovery, and no RTK, Serena, Caveman or Ponytail activation. Reasoning uses the host's native setting; pass `--effort low|medium|high` only for an explicit override. For an isolated benchmark-control run (the control arm in the frozen protocol), add `--benchmark-control` — host isolation flags only, still no optimizer guidance. Ordinary native execution and benchmark-control execution are separate modes; do not confuse them.
+
+The experimental advisory path is preserved behind an explicit flag and is not the default:
+
+```powershell
+python -m agent_optimizer run codex "implement the next task" --mode experimental --execute
+```
+
+Use native Codex commands, targeted searches, concise global instructions and bounded checkpoints for resumed work. Keep RTK automatic activation disabled; use RTK only for explicitly requested comparisons. Caveman, Ponytail and Serena are optional, not mandatory. Match reasoning effort to task complexity and preserve correctness and security. The skill itself is now 2,410 chars (was 4,193) and the global template 968 chars (was 1,157); see [overhead audit](docs/OVERHEAD_AUDIT.md) for the measured sizes and the labelled character÷4 token estimates. Whether appended guidance changes provider cache behaviour is an experimental question under the frozen protocol, not an assumption in either direction.
 
 Terminal-output compression is not equivalent to model token savings or subscription savings. See the [research review](docs/RESEARCH_FINDINGS.md), [limitations](docs/LIMITATIONS.md) and [personal observation protocol](docs/PERSONAL_COMPARISONS.md).
 

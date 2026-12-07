@@ -1,0 +1,99 @@
+"""P1.4 benchmark workload loader.
+
+Development and holdout workloads are JSON files under
+``benchmark/workload/``. Each task has: id, category (one of the ten
+required categories), title, description, starting fixture, verifier
+script, access (read_only or workspace_write), and pinned
+``repository_revision`` (the fixture revision, not the AgentOptimizer
+repo revision). The holdout workload is registered before any
+development results are collected: its task IDs are disjoint from
+the development IDs, and ``verify_no_overlap`` enforces that.
+
+Verifiers live under ``benchmark/verifiers/`` and run outside the
+agent-writable workspace where practical: the agent works in an
+isolated worktree, the verifier runs against that worktree from
+outside it, and the verifier's expected output is not writable by
+the agent. A task is successful only when its verifier exits 0;
+process success is not task outcome.
+"""
+import json
+from pathlib import Path
+
+CATEGORIES = (
+    "known_file_lookup",
+    "symbol_discovery",
+    "repository_exploration",
+    "documentation_correction",
+    "local_bug_fixing",
+    "multi_file_bug_fixing",
+    "unit_test_generation",
+    "feature_implementation",
+    "refactoring",
+    "multi_session_continuation",
+)
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKLOAD_DIR = ROOT / "benchmark" / "workload"
+VERIFIER_DIR = ROOT / "benchmark" / "verifiers"
+
+
+def load_workload(name):
+    """Load a workload JSON file. ``name`` is 'development' or 'holdout'."""
+    if name not in ("development", "holdout"):
+        raise ValueError("Workload name must be 'development' or 'holdout'")
+    path = WORKLOAD_DIR / f"{name}.json"
+    if not path.is_file():
+        raise ValueError(f"Workload file missing: {path}")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data
+
+
+def validate_workload(data, *, name):
+    """Validate a workload. Returns a list of errors (empty = valid)."""
+    errors = []
+    if not isinstance(data, dict):
+        return ["workload must be a JSON object"]
+    if data.get("workload") != name:
+        errors.append(f"workload field must be {name!r}")
+    tasks = data.get("tasks")
+    if not isinstance(tasks, list) or not tasks:
+        return errors + ["tasks must be a non-empty list"]
+    seen = set()
+    for task in tasks:
+        if not isinstance(task, dict):
+            errors.append("task must be an object")
+            continue
+        tid = task.get("id")
+        if not tid or tid in seen:
+            errors.append(f"duplicate or missing task id: {tid!r}")
+        seen.add(tid)
+        if task.get("category") not in CATEGORIES:
+            errors.append(f"task {tid}: unknown category {task.get('category')!r}")
+        for key in ("title", "description", "starting_fixture", "verifier",
+                    "access", "repository_revision"):
+            if not task.get(key):
+                errors.append(f"task {tid}: missing {key}")
+        if task.get("access") not in ("read_only", "workspace_write"):
+            errors.append(f"task {tid}: access must be read_only or workspace_write")
+        verifier = VERIFIER_DIR / str(task.get("verifier", ""))
+        if not verifier.is_file():
+            errors.append(f"task {tid}: verifier missing: {verifier}")
+        fixture = ROOT / "benchmark" / "fixtures" / str(task.get("starting_fixture", ""))
+        if not fixture.exists():
+            errors.append(f"task {tid}: starting fixture missing: {fixture}")
+    return errors
+
+
+def verify_no_overlap(development, holdout):
+    """Holdout and development task IDs must be disjoint."""
+    dev_ids = {t["id"] for t in development.get("tasks", [])}
+    hold_ids = {t["id"] for t in holdout.get("tasks", [])}
+    overlap = dev_ids & hold_ids
+    return {"overlap": sorted(overlap), "valid": not overlap,
+            "development_tasks": len(dev_ids), "holdout_tasks": len(hold_ids)}
+
+
+def list_tasks(name):
+    data = load_workload(name)
+    return [{"id": t["id"], "category": t["category"], "access": t["access"],
+             "verifier": t["verifier"]} for t in data["tasks"]]
