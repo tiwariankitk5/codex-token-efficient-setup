@@ -154,13 +154,34 @@ class _CampaignLock:
     live execution and released on process exit (flock is released
     when the process dies, so a killed campaign does not leave a
     stale lock). Dry-runs do not take the lock.
+
+    Cross-platform: on POSIX the lock is ``flock`` on the lock file.
+    On Windows (no ``fcntl``) the lock is an atomically created
+    ``.excl`` file holding the owner's PID; a stale file from a dead
+    process is detected (PID no longer alive) and removed, so a
+    crashed campaign does not block later ones. The mechanism used is
+    recorded on the instance so ``release`` removes exactly what
+    ``acquire`` created.
     """
 
     def __init__(self, repo_root):
         self.repo_root = Path(repo_root)
         self.lock_path = self.repo_root / ".git" / "agentoptimizer-campaign.lock"
+        self.excl_path = Path(str(self.lock_path) + ".excl")
         self._fd = None
         self._fcntl = None
+        self._mechanism = None
+
+    def _pid_alive(self, pid):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True  # a process exists but is not ours
+        except OSError:
+            return False
+        return True
 
     def acquire(self):
         try:
@@ -169,8 +190,8 @@ class _CampaignLock:
         except ImportError:
             self._fcntl = None
         self.lock_path.parent.mkdir(parents=True, exist_ok=True)
-        self._fd = os.open(str(self.lock_path), os.O_RDWR | os.O_CREAT, 0o600)
         if self._fcntl is not None:
+            self._fd = os.open(str(self.lock_path), os.O_RDWR | os.O_CREAT, 0o600)
             try:
                 self._fcntl.flock(self._fd, self._fcntl.LOCK_EX | self._fcntl.LOCK_NB)
             except OSError:
@@ -178,34 +199,96 @@ class _CampaignLock:
                 self._fd = None
                 return False, ("another campaign is already running against this "
                                "repository; run campaigns sequentially")
+            self._mechanism = "fcntl"
             return True, None
-        # Fallback (no fcntl): atomic O_EXCL lock file with PID.
-        try:
-            fd = os.open(str(self.lock_path) + ".excl", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            os.write(fd, str(os.getpid()).encode())
-            os.close(fd)
-            return True, None
-        except FileExistsError:
-            return False, ("another campaign is already running against this "
-                           "repository; run campaigns sequentially")
+        # Fallback (no fcntl, e.g. Windows): atomic O_EXCL lock file
+        # with the owner's PID, with stale-lock recovery.
+        for _ in range(2):
+            try:
+                fd = os.open(str(self.excl_path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                os.write(fd, str(os.getpid()).encode())
+                os.close(fd)
+                self._mechanism = "excl"
+                return True, None
+            except FileExistsError:
+                try:
+                    owner = int(self.excl_path.read_text(encoding="utf-8").strip())
+                except (ValueError, OSError):
+                    owner = None
+                if owner is not None and self._pid_alive(owner):
+                    return False, ("another campaign is already running against this "
+                                   "repository; run campaigns sequentially")
+                # Stale lock (dead owner, or unreadable owner): remove and retry once.
+                try:
+                    os.unlink(str(self.excl_path))
+                except OSError:
+                    return False, ("another campaign is already running against this "
+                                   "repository; run campaigns sequentially")
+        return False, ("another campaign is already running against this "
+                       "repository; run campaigns sequentially")
 
     def release(self):
-        if self._fd is not None:
+        if self._mechanism == "fcntl" and self._fd is not None:
             try:
-                if self._fcntl is not None:
-                    self._fcntl.flock(self._fd, self._fcntl.LOCK_UN)
+                self._fcntl.flock(self._fd, self._fcntl.LOCK_UN)
             finally:
                 os.close(self._fd)
                 self._fd = None
-        else:
+        elif self._mechanism == "excl":
             try:
-                os.unlink(str(self.lock_path) + ".excl")
+                os.unlink(str(self.excl_path))
             except OSError:
                 pass
+        self._mechanism = None
 
 
 def _verifier_hash(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def resolve_fixture_revision(workload, repo_root):
+    """Resolve the fixture revision to a commit that exists in this checkout.
+
+    The snapshot connector does not preserve local commit history, so
+    the local P1 commit (``fixture_revision``) does not exist in a
+    remote checkout, and the remote snapshot commit
+    (``fixture_revision_remote``) does not exist in a local-only
+    checkout. Candidates are tried in order; the first that resolves
+    with ``git rev-parse --verify`` wins. If none resolves, the
+    current checkout's HEAD is used ONLY if the fixture content hash
+    of the files on disk matches the recorded hash — the hash is the
+    content proof, the revision is only a pointer, and the fallback
+    never runs with mismatched fixture content. Returns
+    ``(revision, source)`` where source names which candidate was
+    used; raises ``ValueError`` if nothing resolves and the content
+    does not match. This does not weaken verification: a revision
+    that does not resolve, or content that does not hash-match, is
+    still a failure.
+    """
+    candidates = []
+    for key in ("fixture_revision", "fixture_revision_remote", "fixture_ref"):
+        value = workload.get(key)
+        if value:
+            candidates.append((key, value))
+    for key, value in candidates:
+        # NOTE: bare ``rev-parse --verify <sha>`` does NOT check that
+        # the object exists (it echoes any 40-hex string with rc 0);
+        # the ``^{commit}`` suffix forces an existence check.
+        resolved = _git("rev-parse", "--verify", value + "^{commit}", cwd=repo_root)
+        if resolved.returncode == 0:
+            return value, key
+    # HEAD fallback, gated on the content hash.
+    try:
+        if fixture_content_hash() == workload.get("fixture_content_hash"):
+            head = _git("rev-parse", "HEAD", cwd=repo_root)
+            if head.returncode == 0:
+                return head.stdout.strip(), "head_with_matching_content_hash"
+    except (FileNotFoundError, OSError):
+        pass
+    raise ValueError(
+        "no fixture revision resolves in this checkout and the fixture "
+        "content hash does not match the recorded hash; the fixture is "
+        "not the pinned one")
 
 
 def _create_worktree(repo_root, revision, path, *, worktree_root=None):
@@ -216,7 +299,8 @@ def _create_worktree(repo_root, revision, path, *, worktree_root=None):
     if path.exists():
         return False, f"worktree path already exists: {path}"
     # The revision must resolve before any worktree is created.
-    resolved = _git("rev-parse", "--verify", revision, cwd=repo_root)
+    # (Bare --verify does not check existence for a raw SHA; ^{commit} does.)
+    resolved = _git("rev-parse", "--verify", revision + "^{commit}", cwd=repo_root)
     if resolved.returncode != 0:
         return False, f"revision does not resolve: {revision}"
     result = _git("worktree", "add", "--detach", str(path), revision, cwd=repo_root)
@@ -262,6 +346,44 @@ def _remove_worktree(repo_root, path, *, worktree_root=None, campaign_id=None):
     return True, None
 
 
+def _popen_kwargs():
+    """Process-group kwargs for launching an agent subprocess.
+
+    POSIX: ``start_new_session=True`` puts the agent in its own
+    process group, so a timeout can kill the agent and its
+    descendants with ``killpg``. Windows has no ``setsid``: the
+    equivalent is ``CREATE_NEW_PROCESS_GROUP``, and termination uses
+    ``taskkill /T`` (whole tree) with ``proc.kill()`` as fallback.
+    """
+    if os.name == "nt":
+        return {"creationflags": getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)}
+    return {"start_new_session": True}
+
+
+def _terminate_process_group(proc):
+    """Kill an agent process and its descendants after a timeout.
+
+    Returns True if the group termination was attempted. POSIX uses
+    ``killpg``; Windows uses ``taskkill /PID /T /F`` and falls back
+    to ``proc.kill()``. The caller still waits on the process
+    afterwards (``proc.communicate()``) to reap it.
+    """
+    if os.name == "nt":
+        try:
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                           capture_output=True, timeout=10)
+            return True
+        except (OSError, subprocess.SubprocessError):
+            pass
+        proc.kill()
+        return True
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        proc.kill()
+    return True
+
+
 class _CodexAdapter:
     """Real-agent adapter: invokes the native Codex binary directly.
 
@@ -290,14 +412,11 @@ class _CodexAdapter:
                 proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=out,
                                         stderr=subprocess.PIPE, text=True,
                                         encoding="utf-8", errors="replace", cwd=str(worktree),
-                                        start_new_session=True)
+                                        **_popen_kwargs())
                 try:
                     _, stderr = proc.communicate(input=task, timeout=timeout)
                 except subprocess.TimeoutExpired:
-                    try:
-                        os.killpg(proc.pid, signal.SIGKILL)
-                    except (ProcessLookupError, PermissionError):
-                        proc.kill()
+                    _terminate_process_group(proc)
                     _, stderr = proc.communicate()
                     return {"exit_code": None, "timed_out": True,
                             "elapsed_seconds": round(time.monotonic() - started, 3),
@@ -406,14 +525,14 @@ def run_campaign(manifest, *, results_dir, authorize=False, agent_adapter=None,
         return _run_campaign_locked(
             manifest, campaign_id, experiment_id, workload_name, agent, model,
             tasks, ordered, order, plan, base, adapter, results_dir, state_path,
-            repo_root, resume, seed)
+            repo_root, resume, seed, workload=workload)
     finally:
         lock.release()
 
 
 def _run_campaign_locked(manifest, campaign_id, experiment_id, workload_name, agent, model,
                          tasks, ordered, order, plan, base, adapter, results_dir, state_path,
-                         repo_root, resume, seed):
+                         repo_root, resume, seed, workload=None):
     state = {"campaign_id": campaign_id, "experiment_id": experiment_id,
              "authorized": True, "authorized_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
              "manifest": manifest, "execution_order": order, "results": {}}
@@ -512,7 +631,8 @@ def _run_campaign_locked(manifest, campaign_id, experiment_id, workload_name, ag
                                               checkpoint_treatment=manifest.get("checkpoint_treatment", "CP-00"),
                                               fixture_revision=base.get("repository_revision"),
                                               state_path=state_path, state=state,
-                                              verifier_hashes=verifier_hashes)
+                                              verifier_hashes=verifier_hashes,
+                                              workload=workload)
             executions_used += result.get("sessions_launched", 0)
         else:
             result = _execute_task(task, campaign_id, experiment_id, execution_id,
@@ -559,9 +679,13 @@ def _write_state(path, state):
 def _execute_task(task, campaign_id, experiment_id, execution_id, *, repo_root, results_dir,
                   worktree_root, adapter, host, host_config, model, agent,
                   per_task_timeout, checkpoint_treatment, fixture_revision,
-                  state_path=None, state=None, verifier_hashes=None):
+                  state_path=None, state=None, verifier_hashes=None, workload=None):
     task_id = task["id"]
-    revision = fixture_revision or task.get("repository_revision")
+    if workload is not None:
+        revision, revision_source = resolve_fixture_revision(workload, repo_root)
+    else:
+        revision = fixture_revision or task.get("repository_revision")
+        revision_source = "manifest"
     worktree_path = worktree_root / f"{task_id}-{execution_id}"
     task_dir = results_dir / task_id
     task_dir.mkdir(parents=True, exist_ok=True)
@@ -694,6 +818,8 @@ def _execute_task(task, campaign_id, experiment_id, execution_id, *, repo_root, 
                               verifier=verifier_result, telemetry_error=telemetry_error,
                               checkpoint_treatment=checkpoint_treatment,
                               timeout_seconds=per_task_timeout,
+                              fixture_revision=revision,
+                              fixture_revision_source=revision_source,
                               checkpoint_note=checkpoint_note,
                               fingerprints=fingerprints,
                               starting_workspace_state=starting_state,
@@ -790,7 +916,7 @@ def _run_session(adapter, *, prompt, fixture_dir, sandbox, timeout, execution_id
 def _execute_checkpoint_task(task, campaign_id, experiment_id, execution_id, *, repo_root, results_dir,
                              worktree_root, adapter, host, host_config, model, agent,
                              per_task_timeout, checkpoint_treatment, fixture_revision,
-                             state_path=None, state=None, verifier_hashes=None):
+                             state_path=None, state=None, verifier_hashes=None, workload=None):
     """Two-session checkpoint experiment (CP-00 vs CP-01).
 
     This is a REAL two-session experiment, not a single execution with
@@ -812,7 +938,11 @@ def _execute_checkpoint_task(task, campaign_id, experiment_id, execution_id, *, 
     all measured in the two sessions' telemetry.
     """
     task_id = task["id"]
-    revision = fixture_revision or task.get("repository_revision")
+    if workload is not None:
+        revision, revision_source = resolve_fixture_revision(workload, repo_root)
+    else:
+        revision = fixture_revision or task.get("repository_revision")
+        revision_source = "manifest"
     worktree_path = worktree_root / f"{task_id}-{execution_id}"
     task_dir = results_dir / task_id
     task_dir.mkdir(parents=True, exist_ok=True)
