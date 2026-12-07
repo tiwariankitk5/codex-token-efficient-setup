@@ -87,8 +87,11 @@ def main():
         return 0
     if mode == "timeout_spawn_child":
         # Spawn a descendant that must be killed with the agent.
+        # Cross-platform: the descendant is this same Python
+        # interpreter sleeping, not the Unix-only `sleep` command
+        # (which does not exist on Windows CI).
         import os, subprocess as sp
-        child = sp.Popen(["sleep", "30"])
+        child = sp.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
         Path("child.pid").write_text(str(child.pid))
         time.sleep(30)
         return 0
