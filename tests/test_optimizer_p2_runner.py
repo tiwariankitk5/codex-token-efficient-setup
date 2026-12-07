@@ -483,11 +483,20 @@ class P2BSafetyTests(unittest.TestCase):
             attempt = result["attempts"][0]
             self.assertEqual(attempt["status"], "timeout")
             self.assertIsNotNone(adapter.last_child_pid)
-            # The descendant sleep process must be dead: killpg on the
-            # agent's process group kills children too. A plain
-            # proc.kill() would have left it running.
-            with self.assertRaises(ProcessLookupError):
-                os.kill(adapter.last_child_pid, 0)
+            # The descendant process must be dead: the process-group
+            # kill (killpg on POSIX, taskkill /T on Windows) kills
+            # children too. A plain proc.kill() would have left it
+            # running.
+            from agent_optimizer.runner import _pid_is_alive
+            # SIGKILL/taskkill is asynchronous: the descendant may
+            # still be visible for a moment after the group kill, so
+            # poll briefly instead of asserting immediately.
+            import time as _time
+            for _ in range(50):
+                if not _pid_is_alive(adapter.last_child_pid):
+                    break
+                _time.sleep(0.1)
+            self.assertFalse(_pid_is_alive(adapter.last_child_pid))
             self.assertLess(attempt["elapsed_seconds"], 10)
 
     def test_worktree_removal_validates_ownership(self):
@@ -676,10 +685,17 @@ class CrossPlatformSafetyTests(unittest.TestCase):
         import os, subprocess as sp, time as _time
         from agent_optimizer.runner import _popen_kwargs, _terminate_process_group
         with tempfile.TemporaryDirectory() as tmp:
-            # The descendant is spawned by the parent shell, so it is
-            # in the parent's process group; a plain proc.kill() on
-            # the parent would leave it running.
-            parent = sp.Popen(["bash", "-c", "sleep 30 & echo $! > child.pid; wait"],
+            # The descendant is spawned by the parent (same process
+            # group), so a plain proc.kill() on the parent would leave
+            # it running. Cross-platform: both processes are this same
+            # Python interpreter, not `bash`/`sleep` (absent on Windows).
+            import sys as _sys
+            from agent_optimizer.runner import _pid_is_alive
+            parent = sp.Popen([_sys.executable, "-c",
+                               "import subprocess, sys, time; "
+                               "p = subprocess.Popen([sys.executable, '-c', "
+                               "'import time; time.sleep(30)']); "
+                               "open('child.pid', 'w').write(str(p.pid)); p.wait()"],
                               stdout=sp.DEVNULL, stderr=sp.DEVNULL, cwd=tmp,
                               **_popen_kwargs())
             import time as _time
@@ -691,9 +707,13 @@ class CrossPlatformSafetyTests(unittest.TestCase):
             _terminate_process_group(parent)
             parent.wait(timeout=5)
             self.assertIsNotNone(parent.poll())
-            if os.name != "nt":
-                with self.assertRaises(ProcessLookupError):
-                    os.kill(child_pid, 0)
+            # The kill is asynchronous: poll briefly for the
+            # descendant to actually exit before asserting.
+            for _ in range(50):
+                if not _pid_is_alive(child_pid):
+                    break
+                _time.sleep(0.1)
+            self.assertFalse(_pid_is_alive(child_pid))
 
     def test_fixture_hash_ignores_generated_caches(self):
         from agent_optimizer.workload import fixture_content_hash, FIXTURE_FILES
