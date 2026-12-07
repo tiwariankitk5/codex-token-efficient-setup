@@ -92,8 +92,9 @@ Subprocess calls in the baseline (all `shell=False`, fixed argv):
 |---|---|---|
 | `agent_optimizer/runtime.py::probe` | `<executable> --version`, `<executable> --help` / `exec --help` | Executable resolved by `shutil.which` + `native_executable` (shell shims refused); 8–10 s timeout; output truncated to 300 chars for version parsing. No authentication probe. |
 | `agent_optimizer/checkpoint.py` | `git rev-parse`, `git status --porcelain` | Fixed argv, `cwd` is the validated root, 5 s timeout; failures return "unknown", never raise. |
-| `agent_optimizer/experiment.py::execute_arm` | `<executable> exec --model <model> --config model_reasoning_effort=<effort> --sandbox read-only --json --skip-git-repo-check --ephemeral --ignore-user-config --ignore-rules --output-schema answer.schema.json -` | Model identifier validated by regex (`[A-Za-z0-9][A-Za-z0-9._-]{0,79}`); effort allowlisted (`low`/`medium`/`high`); timeout bounded 10–180 s; prompt on stdin (never in argv); stderr discarded; `model_calls_authorized: False` in the manifest. This is the only model-launch path. |
-| `agent_optimizer/launcher.py`, `agent_optimizer/runtime.py::launch_plan` | None — they only *build* argv lists. | Plans are labelled `documented_interface_not_locally_verified` or `recommendation_only`; `executed: False`. |
+| `agent_optimizer/experiment.py::execute_arm` | `<executable> exec --model <model> --config model_reasoning_effort=<effort> --sandbox read-only --json --skip-git-repo-check --ephemeral --ignore-user-config --ignore-rules --output-schema answer.schema.json -` | Model identifier validated by regex (`[A-Za-z0-9][A-Za-z0-9._-]{0,79}`); effort allowlisted (`low`/`medium`/`high`); timeout bounded 10–180 s; prompt on stdin (never in argv); stderr discarded. The manifest records `model_calls_authorized: False`; that field is **metadata, not enforcement** — enforcement is the `execute=False` default in `run_experiment` plus the native-executable and flag checks below. |
+| `agent_optimizer/launcher.py::run_task` | `<executable> exec --help` (probe), then `Popen([executable, ...plan argv..., --sandbox, read-only, --json, -])` when `execute=True` | **Correction (2026-12-07, review of PR #3):** an earlier version of this document said the launcher only builds argv lists. That was wrong — verified against `main`, `run_task` launches the model when `execute=True`. Gates: `execute=False` by default; requires agent `codex`, a plan argv, explicitly confirmed host effort support, a native executable (shell shims refused), and `--config`/`--sandbox`/`--json` present in `--help`; `--sandbox read-only` is forced; prompt on stdin; the child is terminated on exception. |
+| `agent_optimizer/runtime.py::launch_plan` | None — it only *builds* an argv list. | Plan is labelled `documented_interface_not_locally_verified` or `recommendation_only`; `executed: False`. |
 
 Rules that hold across all of them: no `shell=True` anywhere in the
 tree; no string interpolation into a command line; executables are never
@@ -115,7 +116,29 @@ statuses, not hidden.
 - Physical access, a compromised user account, or a compromised Python
   installation are out of scope.
 
-## 6. Baseline defects fixed in this PR
+## 6. Limits of the claims in this document
+
+**Correction (2026-12-07, review of PR #3):** the checks in
+`tests/test_optimizer_baseline.py` — the AST import blacklist and the
+`shell=True` check — are **regression heuristics, not proof**. They catch
+an accidental introduction of a network import or a `shell=True` call;
+they do not prove offline execution, and they do not prove the absence
+of unsafe subprocess behaviour. A subprocess can still be unsafe with
+`shell=False` (e.g. a crafted executable path, a malicious binary found
+on `PATH`, or attacker-influenced arguments), and a program can reach
+the network without importing the blacklisted modules.
+
+**Trust boundaries that remain:** any executable resolved from `PATH`
+(`codex`, `git`, and the other agents in `runtime.py::AGENTS`) and any
+child process the host agent spawns are outside this tool's control. The
+controller verifies flags and forces `--sandbox read-only` for its own
+launches, but it cannot audit what the host agent does after launch, and
+it cannot verify that a binary on `PATH` is the genuine vendor binary —
+only that it is a native executable rather than a shell shim. Treat
+`PATH` and child processes as untrusted boundaries, not as verified
+components.
+
+## 7. Baseline defects fixed in this PR
 
 - None in code. The audit found no exploitable defect in the four areas
   above that is clearly scoped to the baseline; the subprocess and input
