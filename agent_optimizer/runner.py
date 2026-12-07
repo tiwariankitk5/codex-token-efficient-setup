@@ -643,7 +643,8 @@ def _run_campaign_locked(manifest, campaign_id, experiment_id, workload_name, ag
                                    checkpoint_treatment=manifest.get("checkpoint_treatment", "CP-00"),
                                    fixture_revision=base.get("repository_revision"),
                                    state_path=state_path, state=state,
-                                   verifier_hashes=verifier_hashes)
+                                   verifier_hashes=verifier_hashes,
+                                   workload=workload)
             if result.get("executions_reserved"):
                 executions_used += 1
         state["results"][task_id] = {"status": result["status"], "execution_reserved": bool(result.get("executions_reserved")), "attempt": result}
