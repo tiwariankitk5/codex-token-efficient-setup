@@ -6,7 +6,9 @@
 **P2B implementation commit:** `d68c3f9e0c3da72bb936502041813c6e574bbb38` (this report was completed in a follow-up commit on the same branch — see git log for the head commit)
 **Status:** P2B complete. Not merged into `main`. **No live model calls were executed. The live pilot was not executed.** No token savings are claimed. Feature development is frozen as instructed.
 
-## 1. GitHub synchronization — BLOCKED ON AUTHORIZATION
+## 1. GitHub synchronization — BLOCKED ON AUTHORIZATION (resolved 2026-12-07)
+
+**Update 2026-12-07:** the user added `codex-token-efficient-setup` to the Muse GitHub App installation. All three branches were pushed via the connector's snapshot push and verified by reading back remote files (blob SHAs match local files exactly): `refactor/p0-native-first` → remote `119cd14`, `feature/p1-measurement` → remote `22d57e2`, `feature/p2-benchmark-runner` → remote `7f76458`. Main untouched at `6fcf8298`. The tag `benchmark-fixture-v1` still cannot be created through the connector; instead a branch of the same name was created from the P1 snapshot commit (`22d57e2`) as the remotely resolvable fixture ref (see §7 and the v1.3.1 amendment). The original §1 text below is preserved as the record of the P2B state.
 
 **GitHub is not connected.** `github status` returns `auth_status: not_connected`, `authenticated: false`, at both the start and the end of this phase. The user said in another chat that the connection was done, but the connector still reports no accounts linked, so the sign-in or the repository installation did not complete.
 
