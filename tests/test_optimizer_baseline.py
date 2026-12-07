@@ -1,9 +1,13 @@
 """Deterministic offline regression tests for the reproducible baseline.
 
 Issue #2: the baseline must stay offline, stdlib-only and deterministic.
-These tests guard that property so a later change cannot silently add a
-network dependency, a third-party dependency, or nondeterministic
-behaviour to the baseline.
+These tests are regression heuristics for that property: they catch an
+accidental introduction of a network import, a third-party dependency,
+or nondeterministic behaviour. They are NOT proof of offline execution
+and NOT proof of the absence of unsafe subprocess behaviour (see
+docs/THREAT_MODEL.md §6). A subprocess can be unsafe with shell=False,
+and a program can reach the network without importing the blacklisted
+modules; PATH executables and child processes remain trust boundaries.
 """
 import ast
 import subprocess
@@ -24,7 +28,11 @@ def _iter_source_files():
 
 class BaselineOfflineTests(unittest.TestCase):
     def test_no_network_imports(self):
-        """No baseline module imports a network library."""
+        """No baseline module imports a blacklisted network library.
+
+        Heuristic only: it does not prove the baseline never reaches
+        the network (see the module docstring).
+        """
         offenders = []
         for path in _iter_source_files():
             tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -88,7 +96,8 @@ class BaselineOfflineTests(unittest.TestCase):
 
         Checked on the AST (a call with a `shell` keyword set to True),
         not by string search, so this test's own docstring does not
-        trip the guard.
+        trip the guard. Heuristic only: shell=False does not by itself
+        make a subprocess call safe (see the module docstring).
         """
         offenders = []
         for path in _iter_source_files():
