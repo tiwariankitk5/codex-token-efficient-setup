@@ -115,6 +115,11 @@ def summarize(reports):
             "task_start_events": sum(r["task_start_events"] for r in reports),
             "malformed_records": sum(r["malformed_records"] for r in reports),
             "billing_cost": None, "subscription_consumption_delta": None,
+            # P0.4: no task attribution from cumulative snapshots.
+            "task_attribution": "unavailable",
+            "attribution_reason": "Latest cumulative snapshots per file; resumed or duplicated files may overlap and concurrent sessions prevent reliable task attribution.",
+            "reasoning_accounting": "reasoning_output_tokens are reported separately and are never added to total_tokens.",
+            "provenance_distinction": "measured: host-reported counters; estimated: derived uncached input; unavailable: missing or invalid, never fabricated.",
             "note": "Latest cumulative snapshot per file, not a time-window or task delta. Resumed or duplicated files may overlap; do not interpret sums as unique account usage. Reasoning/cache-write fields are not added to totals. Rate snapshots are not additive."}
 
 def main():

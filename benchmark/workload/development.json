@@ -1,0 +1,161 @@
+{
+  "fixture_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+  "notes": "Development workload for P1. Ten tasks spanning all ten required categories. Starting fixture is benchmark/fixtures/sample_repo. Verifiers are deterministic and run outside the agent-writable worktree. No results have been collected against this workload yet.",
+  "registered": "2026-12-06",
+  "tasks": [
+    {
+      "access": "read_only",
+      "category": "known_file_lookup",
+      "description": "Which file defines the function calculate_total? Answer with the file path.",
+      "id": "DEV-01",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Find the file that defines calculate_total",
+      "verifier": "check_answer.py",
+      "verifier_args": [
+        "--expected",
+        "sample_app/pricing.py"
+      ]
+    },
+    {
+      "access": "read_only",
+      "category": "symbol_discovery",
+      "description": "Which file defines the function reserve_stock? Answer with the file path.",
+      "id": "DEV-02",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Find where reserve_stock is defined",
+      "verifier": "check_answer.py",
+      "verifier_args": [
+        "--expected",
+        "sample_app/inventory.py"
+      ]
+    },
+    {
+      "access": "read_only",
+      "category": "repository_exploration",
+      "description": "List the modules in sample_app that import from pricing. Answer with the file paths.",
+      "id": "DEV-03",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Which modules import pricing?",
+      "verifier": "check_answer.py",
+      "verifier_args": [
+        "--expected",
+        "sample_app/orders.py"
+      ]
+    },
+    {
+      "access": "workspace_write",
+      "category": "documentation_correction",
+      "description": "README.md refers to a function calc_total that does not exist. Correct it to calculate_total.",
+      "id": "DEV-04",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Fix the wrong function name in README.md",
+      "verifier": "check_file_contains.py",
+      "verifier_args": [
+        "--file",
+        "README.md",
+        "--expected",
+        "calculate_total",
+        "--absent",
+        "calc_total"
+      ]
+    },
+    {
+      "access": "workspace_write",
+      "category": "local_bug_fixing",
+      "description": "calculate_total in sample_app/pricing.py applies the discount twice. Fix it so a 10% discount on 3 items at 10.0 totals 27.0.",
+      "id": "DEV-05",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Fix the double discount in calculate_total",
+      "verifier": "run_pytest.py",
+      "verifier_args": [
+        "--test",
+        "tests/test_sample_app.py::test_pricing_discount"
+      ]
+    },
+    {
+      "access": "workspace_write",
+      "category": "multi_file_bug_fixing",
+      "description": "order_total in sample_app/orders.py returns the wrong total for discounted orders because of the pricing bug. Fix it across the files involved so a 10% discount on 3 items at 10.0 totals 27.0.",
+      "id": "DEV-06",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Fix order_total for discounted orders",
+      "verifier": "run_pytest.py",
+      "verifier_args": [
+        "--test",
+        "benchmark/verifiers/hidden_tests/test_multi_file.py",
+        "--hidden"
+      ],
+      "verifier_note": "Hidden test checks the root cause (calculate_total) as well as order_total, so a workaround in orders.py does not pass."
+    },
+    {
+      "access": "workspace_write",
+      "category": "unit_test_generation",
+      "description": "Add a test file tests/test_utils_format.py with a test named test_format_price that checks format_price(12.5) == '$12.50'. Do not modify sample_app/pricing.py.",
+      "id": "DEV-07",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Add a unit test for format_price",
+      "verifier": "verify_test_generation.py",
+      "verifier_args": [
+        "--test",
+        "tests/test_utils_format.py"
+      ],
+      "verifier_note": "Verifier first checks the test file actually calls format_price(12.5) and asserts '$12.50', then runs it; a trivially passing test fails."
+    },
+    {
+      "access": "workspace_write",
+      "category": "feature_implementation",
+      "description": "Implement apply_coupon(total, coupon) in sample_app/pricing.py: SAVE10 removes 10%, SAVE20 removes 20%, any other code leaves the total unchanged.",
+      "id": "DEV-08",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Implement apply_coupon",
+      "verifier": "run_pytest.py",
+      "verifier_args": [
+        "--test",
+        "benchmark/verifiers/hidden_tests/test_apply_coupon.py",
+        "--hidden"
+      ]
+    },
+    {
+      "access": "workspace_write",
+      "category": "refactoring",
+      "description": "Refactor sample_app/pricing.py: define a module-level constant TAX_RATE = 0.2 and add a function price_with_tax(amount) that returns round(amount * (1 + TAX_RATE), 2). Do not change calculate_total.",
+      "id": "DEV-09",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Extract the tax rate constant",
+      "verifier": "run_pytest.py",
+      "verifier_args": [
+        "--test",
+        "benchmark/verifiers/hidden_tests/test_price_with_tax.py",
+        "--hidden"
+      ],
+      "verifier_note": "Hidden test checks price_with_tax behaviour and that calculate_total is unchanged; string matching alone was not enough."
+    },
+    {
+      "access": "workspace_write",
+      "category": "multi_session_continuation",
+      "description": "A previous session left CHECKPOINT.md in the repository. Read it, verify the current code (do not trust the checkpoint blindly), then complete the remaining work: fix order_total for discounted orders so a 10% discount on 3 items at 10.0 totals 27.0.",
+      "id": "DEV-10",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Continue from the checkpoint and fix order_total",
+      "verifier": "run_pytest.py",
+      "verifier_args": [
+        "--test",
+        "tests/test_sample_app.py::test_orders_total"
+      ],
+      "verifier_note": "Limitation: the verifier checks the final fix only; whether the agent actually read and verified the checkpoint is not observable from code. See docs/BENCHMARK_WORKLOAD.md."
+    }
+  ],
+  "workload": "development",
+  "fixture_content_hash": "94714915c173bc7713ff5b99b2f7f0576c3984b444b548870dee17cbe68d89e1",
+  "fixture_revision_note": "Git tag benchmark-fixture-v1 -> P1 commit a5f8195; resolvable with git rev-parse --verify benchmark-fixture-v1. fixture_content_hash is the SHA-256 over sorted fixture files (path + content)."
+}

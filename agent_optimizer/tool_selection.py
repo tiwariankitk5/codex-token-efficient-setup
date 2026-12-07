@@ -83,6 +83,10 @@ def tool_plan(task, decision, *, capabilities=None, profile=None, allow_rtk=Fals
     if agent=="codex":
         controls.update({"mcp_enablement":"documented: mcp_servers.<id>.enabled","allowlists":"documented: mcp_servers.<id>.enabled_tools","deferred_discovery":"documented: mcp_servers.<id>.omit_tools_from","filtering":"documented: mcp_servers.<id>.disabled_tools"})
     return {
+        # P0.3: experimental advisory interface only. Nothing here is
+        # activated automatically; optional integrations (rtk, serena)
+        # require an explicit opt-in, and no tool filter is applied.
+        "mode":"experimental_advisory","automatic_activation":"disabled",
         "profile":profile,"required_capabilities":list(required),"optional_capabilities":list(optional),
         "unnecessary_by_default":list(unnecessary),"optional_available_candidates":candidates,
         "availability":caps,

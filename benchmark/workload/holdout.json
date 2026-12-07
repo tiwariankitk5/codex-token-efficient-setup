@@ -1,0 +1,91 @@
+{
+  "fixture_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+  "notes": "Holdout workload, registered 2026-12-06 BEFORE any development results are collected. Corrected 2026-12-06 (P2B): HOLD-01, HOLD-02 and HOLD-04 replaced with genuinely distinct tasks (different symbols/files for HOLD-01/02; HOLD-04 now corrects the example output to the current implementation's 24.3 instead of duplicating DEV-04's name-only fix). Task IDs are disjoint from the development workload. Do not use for tuning, and do not run until the development campaign is complete and the holdout campaign is preregistered.",
+  "registered": "2026-12-06",
+  "status": "holdout_not_used",
+  "tasks": [
+    {
+      "access": "read_only",
+      "category": "known_file_lookup",
+      "description": "Which file defines the function clamp? Answer with the file path.",
+      "id": "HOLD-01",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Find the file that defines clamp",
+      "verifier": "check_answer.py",
+      "verifier_args": [
+        "--expected",
+        "sample_app/utils.py"
+      ]
+    },
+    {
+      "access": "read_only",
+      "category": "symbol_discovery",
+      "description": "Which file defines the function place_order? Answer with the file path.",
+      "id": "HOLD-02",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Find where place_order is defined",
+      "verifier": "check_answer.py",
+      "verifier_args": [
+        "--expected",
+        "sample_app/orders.py"
+      ]
+    },
+    {
+      "access": "workspace_write",
+      "category": "local_bug_fixing",
+      "description": "reserve_stock in sample_app/inventory.py returns a negative number when reserving more than the available stock. Fix it so reserving more than available never returns a negative number.",
+      "id": "HOLD-03",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Fix negative stock on over-reservation",
+      "verifier": "run_pytest.py",
+      "verifier_args": [
+        "--test",
+        "tests/test_sample_app.py::test_reserve_negative"
+      ]
+    },
+    {
+      "access": "workspace_write",
+      "category": "documentation_correction",
+      "description": "README.md shows an example that uses the wrong function name calc_total and shows 27.0, which is not what the current implementation produces. Correct the example so it uses calculate_total and shows the actual output of the current implementation (24.3). Do not fix the pricing bug; only correct the documentation.",
+      "id": "HOLD-04",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Correct the README example to match the current implementation",
+      "verifier": "check_file_contains.py",
+      "verifier_args": [
+        "--file",
+        "README.md",
+        "--expected",
+        "calculate_total",
+        "--expected",
+        "24.3",
+        "--absent",
+        "calc_total",
+        "--absent",
+        "27.0"
+      ]
+    },
+    {
+      "access": "workspace_write",
+      "category": "feature_implementation",
+      "description": "Implement cancel_order(stock, quantity) in sample_app/orders.py: it returns stock + quantity (stock returned by a cancelled order).",
+      "id": "HOLD-05",
+      "repository_revision": "a5f81958b5e6fddf71cd725467f1e4ef78162c58",
+      "starting_fixture": "sample_repo",
+      "title": "Implement cancel_order",
+      "verifier": "run_pytest.py",
+      "verifier_args": [
+        "--test",
+        "benchmark/verifiers/hidden_tests/test_cancel_order.py",
+        "--hidden"
+      ]
+    }
+  ],
+  "workload": "holdout",
+  "fixture_content_hash": "94714915c173bc7713ff5b99b2f7f0576c3984b444b548870dee17cbe68d89e1",
+  "fixture_revision_note": "Git tag benchmark-fixture-v1 -> P1 commit a5f8195; resolvable with git rev-parse --verify benchmark-fixture-v1. fixture_content_hash is the SHA-256 over sorted fixture files (path + content).",
+  "corrected": "2026-12-06"
+}

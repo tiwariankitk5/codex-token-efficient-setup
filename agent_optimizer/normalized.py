@@ -53,6 +53,12 @@ def normalize(metrics, *, complete=None, counter_reset=False, scope="single_exec
         # Do not re-derive missing counts: source may have detected invalid constituent snapshots.
     return {"schema_version":1,"scope":scope,"complete_observation":complete,"counter_reset":counter_reset,
             "metrics":out,"invalid_fields":sorted(set(invalid)),
+            # P0.4: provenance is labelled, never fabricated. Missing values
+            # stay unavailable. Reasoning tokens are reported separately
+            # and are never added to total_tokens.
+            "provenance_distinction":"measured: host-reported counters; observed: host-reported fields; estimated: derived values such as uncached input (input minus cached); requested: effort/model as requested, not as observed; unavailable: missing or invalid, never fabricated.",
+            "reasoning_accounting":"reasoning_output_tokens are reported separately and are never added to total_tokens.",
+            "task_attribution":"single_execution_only; no attribution to a task beyond the single execution or session in scope.",
             "note":"No cross-session aggregation; cached/reasoning tokens are not added to totals. Process success is not verified task outcome."}
 
 def inspect_normalized(path):

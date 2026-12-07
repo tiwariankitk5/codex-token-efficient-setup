@@ -58,13 +58,35 @@ def probe(name):
         pass
     return result
 
-def launch_plan(agent, effort):
+def launch_plan(agent, effort=None):
+    """Inspectable launch plan.
+
+    P0: ``effort=None`` is the native default — the host's own reasoning
+    setting, with no override sent. An explicit effort is an experimental
+    override: it is documented, not locally verified, and the applied
+    effort is not independently observed. ``launch_plan`` never changes
+    a running host session and never launches anything itself.
+    """
+    if effort is None:
+        from .native import native_plan
+        return native_plan(agent)
     mapping = {"low":"low","medium":"medium","high":"high","extra_high":"xhigh"}
     if agent == "codex" and effort in mapping:
         args = ["codex","exec","--config","model_reasoning_effort="+mapping[effort],"-"]
     elif agent == "claude" and effort in ("low","medium","high"):
         args = ["claude","--print","--effort",effort]
     else:
-        return {"agent":agent,"argv":None,"status":"recommendation_only","executed":False}
+        return {"agent":agent,"argv":None,"status":"recommendation_only","executed":False,
+                "mode":"experimental_effort_override","effort":effort,
+                "effort_source":"explicit_user_override",
+                "reasoning_control":"explicit_override_requested_unverified"}
     return {"agent":agent,"argv":args,"status":"documented_interface_not_locally_verified",
-            "executed":False,"note":"Review supported model and flags locally. Uses existing host authorization; no automatic launch."}
+            "mode":"experimental_effort_override","effort":effort,
+            "effort_source":"explicit_user_override",
+            "reasoning_control":"explicit_override_requested_unverified",
+            # P0 verification: this argv is a plan fragment, not a complete
+            # execution argv — it has no --sandbox or --json flags. The
+            # launcher adds those (experimental mode) or builds the argv
+            # from the native template (native mode, agent_optimizer.native).
+            "complete_execution_argv":False,
+            "executed":False,"note":"Review supported model and flags locally. Uses existing host authorization; no automatic launch. Applied effort is not independently observed."}

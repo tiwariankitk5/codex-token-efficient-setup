@@ -55,6 +55,13 @@ def compare(before, after):
             'matched_changed_files':len(deltas),'excluded_changed_or_new_files':excluded,
             'missing_files':missing,'unreadable_files':before['unreadable_files']+after['unreadable_files'],
             'observed_token_deltas':sums,'uncached_input_delta':i-c if deltas and cache_counts_valid else None,
+            # P0.4: matched-file deltas are not task attribution when other
+            # sessions ran, files are new, or counters reset. Elapsed time
+            # is never added to token counts.
+            'task_attribution':'unavailable_when_concurrent_or_new_files',
+            'attribution_reason':'Matched existing files only; new files excluded; concurrent activity in the same files prevents reliable attribution to one task.',
+            'reasoning_accounting':'reasoning_output_tokens are reported separately and are never added to total_tokens.',
+            'elapsed_seconds_vs_tokens':'Elapsed time is reported separately and is never added to token counts.',
             'subscription_delta':None,
             'note':'Matched existing files only; not attributable to a single task if other sessions ran. New files excluded; no complete account usage claim.'}
 
