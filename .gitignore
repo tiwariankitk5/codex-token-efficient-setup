@@ -8,3 +8,5 @@ __pycache__/
 *.jsonl
 codex-observation-*.json
 .codex-usage-baseline.json
+# Explicitly installed, pinned third-party Agent Skill (not vendored)
+.agents/skills/diagram-design/
