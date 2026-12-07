@@ -378,11 +378,25 @@ class P1FixTests(unittest.TestCase):
             self.assertIn("requires parameters", proc.stderr)
 
     def test_fixture_revision_is_resolvable(self):
-        import subprocess as sp
-        proc = sp.run(["git", "rev-parse", "--verify", "benchmark-fixture-v1"],
-                      cwd=str(ROOT), capture_output=True, text=True)
-        self.assertEqual(proc.returncode, 0)
-        self.assertEqual(proc.stdout.strip(), FIXTURE_REVISION)
+        # The pinned fixture must resolve to a real commit in THIS
+        # checkout — via the local P1 commit, the remote snapshot
+        # commit, the benchmark-fixture-v1 ref, or the HEAD fallback
+        # gated on the content hash. The old invariant (the local
+        # tag/commit resolves) is false in a snapshot-pushed checkout,
+        # where history is not preserved; the content hash is the
+        # proof that the fixture is the pinned one.
+        import json as _json
+        from agent_optimizer import runner
+        workload = _json.loads((ROOT / "benchmark" / "workload" / "development.json").read_text())
+        revision, source = runner.resolve_fixture_revision(workload, ROOT)
+        proc = __import__("subprocess").run(
+            ["git", "rev-parse", "--verify", revision + "^{commit}"],
+            cwd=str(ROOT), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, revision)
+        self.assertIn(source, ("fixture_revision", "fixture_revision_remote",
+                               "fixture_ref", "head_with_matching_content_hash"))
+        self.assertEqual(runner.fixture_content_hash(),
+                         workload["fixture_content_hash"])
 
     def test_workspace_write_sandbox_is_explicit(self):
         from agent_optimizer.native import native_plan
