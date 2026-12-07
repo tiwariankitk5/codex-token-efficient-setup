@@ -13,12 +13,20 @@ Windows Codex setup guide in `README.md` remains supported.
 
 ## Rules
 
-- **Local-first.** No network calls, no background collection, no telemetry
-  export. The controller reads local session data only on explicit request.
-- **No live model calls without explicit authorization.** The only code that
-  launches a model is `agent_optimizer/experiment.py::execute_arm`, and its
-  manifest records `model_calls_authorized: False`. Never run a paid
-  benchmark or a live campaign on a guess.
+- **Local-first.** The controller makes no network calls itself (guarded by
+  `tests/test_optimizer_baseline.py::test_no_network_imports`), no background
+  collection, no telemetry export. The controller reads local session data
+  only on explicit request. That guard is a regression heuristic, not proof
+  of offline execution: a program can reach the network without importing
+  the blacklisted modules, and executables resolved from `PATH` and child
+  processes remain trust boundaries (see `docs/THREAT_MODEL.md` §6).
+- **No live model calls without explicit authorization.** Two code paths
+  launch a model, both only when `execute=True` (the default is
+  `execute=False`, plan only): `agent_optimizer/launcher.py::run_task` and
+  `agent_optimizer/experiment.py::execute_arm` (via `run_experiment`). The
+  manifest field `model_calls_authorized` is metadata, not enforcement —
+  enforcement is the `execute=False` default plus the native-executable and
+  flag checks. Never run a paid benchmark or a live campaign on a guess.
 - **No savings claims without paired evidence.** Three pairs are a smoke
   test only; promotion needs >= 20 comparable successful pairs (see
   `docs/BENCHMARK_PROTOCOL.md` on the benchmark branches). Never present a
@@ -27,7 +35,9 @@ Windows Codex setup guide in `README.md` remains supported.
   `hooks.json`, skills or host settings. Installs are explicit dry-run or
   apply with exact-copy rollback (`agent_optimizer/install.py`).
 - **Keep the baseline reproducible.** The suite is `unittest`-only,
-  stdlib-only, offline and deterministic. Do not add a network or
+  stdlib-only and deterministic, and runs without network access (no network
+  imports in the tree, per the guard above; that guard is a heuristic, not
+  proof — see `docs/THREAT_MODEL.md` §6). Do not add a network or
   third-party dependency to the baseline without a recorded decision.
 
 ## Commands
