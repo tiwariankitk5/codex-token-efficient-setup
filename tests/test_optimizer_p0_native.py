@@ -271,12 +271,14 @@ class InstructionOverheadTests(unittest.TestCase):
     def test_benchmark_protocol_is_frozen_and_versioned(self):
         doc = (ROOT / "docs/BENCHMARK_PROTOCOL.md").read_text(encoding="utf-8")
         # P0 froze 1.0.0; P1 amended it to 1.1.0; P2A to 1.2.0; P2B
-        # to 1.3.0, each with a changelog entry. The version must be
-        # explicit and the history must retain 1.0.0, 1.1.0 and 1.2.0.
-        self.assertIn("Version:** 1.3.0", doc)
+        # to 1.3.0 and the ChatGPT-review follow-up to 1.3.1, each
+        # with a changelog entry. The version must be explicit and
+        # the history must retain 1.0.0, 1.1.0, 1.2.0 and 1.3.0.
+        self.assertIn("Version:** 1.3.1", doc)
         self.assertIn("**1.0.0 — 2026-12-06.**", doc)
         self.assertIn("**1.1.0 — 2026-12-06 (P1).**", doc)
         self.assertIn("**1.2.0 — 2026-12-06 (P2A).**", doc)
+        self.assertIn("**1.3.0 — 2026-12-06 (P2B).**", doc)
         self.assertIn("2026-12-06", doc)
         self.assertIn("smoke test only", doc)
         self.assertIn("20 comparable successful pairs", doc)
