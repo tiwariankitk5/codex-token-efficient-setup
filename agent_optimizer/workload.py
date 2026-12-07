@@ -105,20 +105,49 @@ def list_tasks(name):
     return [{"id": t["id"], "category": t["category"], "access": t["access"],
              "verifier": t["verifier"]} for t in data["tasks"]]
 
-def fixture_content_hash():
-    """SHA-256 over the sorted fixture files (relative path + content).
+# The fixture is an explicit, fixed file list. Only these files are
+# hashed: generated caches and artifacts (``__pycache__``, ``*.pyc``,
+# ``.DS_Store``, editor backups) are never included, so the hash does
+# not depend on which platform or Python version last ran the fixture.
+FIXTURE_FILES = (
+    "CHECKPOINT.md",
+    "README.md",
+    "sample_app/__init__.py",
+    "sample_app/inventory.py",
+    "sample_app/orders.py",
+    "sample_app/pricing.py",
+    "sample_app/utils.py",
+    "tests/test_sample_app.py",
+)
 
-    The fixture revision is the Git tag ``benchmark-fixture-v1``;
-    this hash proves the fixture content has not changed since that
-    revision, without trusting the label alone.
+
+def fixture_content_hash():
+    """Deterministic SHA-256 over the explicit fixture file list.
+
+    Deterministic across Windows, Linux and macOS: relative paths are
+    normalized to POSIX form, files are hashed in sorted order, and
+    line endings are normalized (CRLF -> LF) before hashing, so a
+    checkout with different ``core.autocrlf`` settings hashes the
+    same. Generated caches and artifacts are excluded by construction
+    (only ``FIXTURE_FILES`` are read). A missing fixture file raises
+    ``FileNotFoundError`` instead of silently hashing a smaller set.
+
+    History: the hash recorded in P2A (``94714915...``) was computed
+    by the old implementation, which hashed every file under the
+    fixture directory — including ``__pycache__`` ``.pyc`` files, which
+    are platform- and Python-version-dependent. The v1.3.1 hash
+    (``baec3853...``) covers only the fixture source files, so it is
+    stable across platforms.
     """
     import hashlib
     root = ROOT / "benchmark" / "fixtures" / "sample_repo"
     h = hashlib.sha256()
-    for p in sorted(root.rglob("*")):
-        if p.is_file():
-            h.update(str(p.relative_to(root)).encode())
-            h.update(b"\0")
-            h.update(p.read_bytes())
-            h.update(b"\0")
+    for rel in sorted(FIXTURE_FILES):
+        path = root / Path(rel)
+        if not path.is_file():
+            raise FileNotFoundError(f"fixture file missing: {rel}")
+        h.update(rel.encode("utf-8"))
+        h.update(b"\0")
+        h.update(path.read_bytes().replace(b"\r\n", b"\n"))
+        h.update(b"\0")
     return h.hexdigest()
