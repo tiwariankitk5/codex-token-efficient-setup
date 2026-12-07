@@ -33,6 +33,15 @@ CI evidence: the workflow as it exists on `main` (matrix Windows/Linux/macOS
 branch are the evidence for the PR; the repaired workflow (permissions +
 fail-fast off) is not live until the owner applies it — see the blocker above.
 
+**CI result (2026-12-07, 20:15 IST): run #44 on this branch head `bdc04bf`
+is SUCCESS — all 6 matrix jobs green (Windows/Linux/macOS × Python 3.11/3.12),
+19 s total.** Runs #37–#43 (each per-file commit on this branch) also
+succeeded. Run page:
+https://github.com/tiwariankitk5/codex-token-efficient-setup/actions/runs/47845764559
+Note: this baseline passes on Windows, unlike the P2B branch
+(`feature/p2-benchmark-runner`, runs #30–#35 failed on Windows) — the
+Windows failure is specific to that branch's code, not to the baseline.
+
 ## Decisions
 
 - **Base is `main`, not the P0/P1/P2B branches.** The P0–P2B work lives on
