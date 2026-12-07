@@ -1,0 +1,4 @@
+{"type": "turn.started"}
+{"type": "turn.completed", "usage": {"input_tokens": 5000, "cached_input_tokens": 4000, "output_tokens": 500, "reasoning_output_tokens": 100, "cache_write_input_tokens": 0}}
+{"type": "turn.started"}
+{"type": "turn.completed", "usage": {"input_tokens": 200, "cached_input_tokens": 100, "output_tokens": 50, "reasoning_output_tokens": 10, "cache_write_input_tokens": 0}}
