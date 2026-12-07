@@ -720,6 +720,10 @@ class CrossPlatformSafetyTests(unittest.TestCase):
         before = fixture_content_hash()
         pyc = Path(ROOT) / "benchmark" / "fixtures" / "sample_repo" / "sample_app" / "__pycache__" / "zzz_test.pyc"
         try:
+            # The __pycache__ directory does not exist in a pristine
+            # checkout (it is gitignored); create it so this test
+            # does not depend on earlier tests having run the fixture.
+            pyc.parent.mkdir(parents=True, exist_ok=True)
             pyc.write_bytes(b"fake bytecode")
             self.assertEqual(fixture_content_hash(), before)
         finally:
