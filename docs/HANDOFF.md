@@ -11,10 +11,10 @@
 | Baseline audit (`docs/BASELINE_AUDIT.md`) | Done — tests, CI, packaging, Python versions, adapters audited with file references. |
 | Test suite on `main` | Done — **121 tests, OK** (0.364 s, Python 3.12.3), run 2026-12-07. The "75 tests" figure in `docs/RELEASE_STATUS.md` was stale; corrected to the verified 121 with the commit SHA. |
 | CI repair (permissions, fail-fast) | **Proposed, not present in remote PR** (correction 2026-12-07, PR #3 review): the exact patch is attached as `docs/CI_WORKFLOW_PATCH.md` (non-executable). Blocked on the workflow-file permission — see "Blockers" below. |
-| Root `AGENTS.md` | Done (was absent). |
+| Root `AGENTS.md` | Done (was absent); corrected 2026-12-07 per PR #3 re-review `6223736622` — launcher.py also launches models (not only experiment.py); `model_calls_authorized` is metadata, not enforcement; absolute network claims narrowed to the guarded heuristic (see `docs/THREAT_MODEL.md` §6). |
 | Threat model (`docs/THREAT_MODEL.md`) | Done (was absent); narrowed 2026-12-07 per PR #3 review (heuristics, not proof; launcher call-site corrected against `main`). |
 | Deterministic offline regression tests (`tests/test_optimizer_baseline.py`) | Done — 5 new tests; suite now 126 tests, all passing locally. These are regression heuristics, not proof of offline execution (see `docs/THREAT_MODEL.md` §6). |
-| PR | Open, linked to issue #2. ChatGPT review received 2026-12-07 (review `6223410842`, COMMENTED, "corrections requested before acceptance"); corrections in progress on this branch. No merge until review is satisfied; owner authorizes merge. No direct main push, no auto-merge. |
+| PR | Open, linked to issue #2. ChatGPT review received 2026-12-07 (review `6223410842`, COMMENTED, "corrections requested before acceptance"); corrections in progress on this branch. Re-review `6223736622` (2026-12-07 15:07 UTC): AGENTS.md correction accepted (fixed here); new assignment — transactional installer apply/rollback on a separate feature branch (see follow-ups). Review `6223751734` (2026-12-07 15:08 UTC): P2B run #36 Windows diagnostics, fix in progress on `feature/p2-benchmark-runner`. PR #3 comment `7486707988` (2026-12-07 15:21 UTC): owner authorizes an optional CodeGraph pilot — separate branch/PR, tracked at issue #5 (see follow-ups), not part of this PR. No merge until review is satisfied; owner authorizes merge. No direct main push, no auto-merge. |
 
 ## Blockers (tracked separately)
 
@@ -103,21 +103,50 @@ Windows failure is specific to that branch's code, not to the baseline.
 
 1. **Transactional installer rollback.** The current install keeps an
    exact-copy rollback, but an interrupted apply could leave a half-written
-   skill directory with no transaction log. Design a transactional apply
-   (or document the manual-restore path) in a separate, separately
-   authorized change.
+   skill directory with no transaction log. **Assigned 2026-12-07 (PR #3
+   re-review `6223736622`): implement on a separate feature branch
+   (`feature/transactional-installer`, from `main`), with fault-injection
+   tests, preserving user files, explicit apply and offline behaviour;
+   review Diagram Design PR #4's installer and coordinate without a
+   mandatory runtime dependency. Status: assigned, not started — no
+   `feature/transactional-installer` branch exists yet.
 2. **P2B Windows failures.** Runs #30–#35 on
-   `feature/p2-benchmark-runner` failed on both Windows jobs; the failing
-   test names are still unknown. **Log-access limitation:** no authorized
+   `feature/p2-benchmark-runner` failed on both Windows jobs; run #36
+   (head `24ed2fe`) failed on the Windows 3.12 job with a
+   `KeyboardInterrupt` inside
+   `test_resolve_fixture_revision_head_fallback` (a `git rev-parse` call),
+   other five jobs cancelled by fail-fast. **Root cause found 2026-12-07:**
+   `agent_optimizer/runner.py::_pid_is_alive` used `os.kill(pid, 0)` as a
+   Windows existence check — but on Windows `CTRL_C_EVENT == 0`, so
+   CPython routes `os.kill(pid, 0)` to `GenerateConsoleCtrlEvent`, sending
+   Ctrl+C to the process group. The lock tests call it with the test
+   process's own PID, so the suite interrupted itself (delayed delivery
+   landed in the next test's `git` call); it also sent Ctrl+C to
+   descendant processes instead of merely checking them. Fix: a
+   `ctypes` `OpenProcess` existence check on Windows (no signal, no
+   console event), with regression tests; in progress on
+   `feature/p2-benchmark-runner`. **Log-access limitation:** no authorized
    channel available to Muse can read CI log contents — the GitHub
    connector has no workflow-runs/logs/check-runs tool, and the cloud
    browser is unsigned-in (logs need sign-in). What would unblock it: a
    signed-in GitHub session reading the logs, or a CI step that posts
    failing test names to the PR (which itself needs the workflow file
-   applied — see "Blockers"). Code-side investigation so far (fixture
-   hash, `sleep`/`bash` removal, `_pid_is_alive`, descendant-death
-   polling) is documented in the P2B branch history; the remaining
-   Windows-only failure is unidentified.
+   applied — see "Blockers").
+3. **CodeGraph pilot (optional development integration).** Authorized
+   2026-12-07 (PR #3 comment `7486707988`, owner relaying the supervisor),
+   tracked at issue #5: "Pilot optional CodeGraph development
+   integration" (https://github.com/colbymchenry/codegraph). To be
+   implemented on a **separate branch/PR**, not on this branch: review and
+   pin an attested release, disable telemetry, exclude secrets and the
+   generated index, use scoped CLI/MCP only if the host supports it, no
+   global config changes, no remote shell piping. Verify install,
+   indexing, search, impact analysis, fallback and removal; compare native
+   search vs graph on identical tasks for correctness, calls, latency,
+   tokens and retained context where available; no paid calls, no
+   unsupported savings claims. Preserve the existing runtime; current
+   CI/security blockers take priority. Muse compatibility is unverified —
+   do not claim installation until demonstrated. Status: assigned, not
+   started — no branch exists yet.
 
 ## Next steps
 
@@ -127,7 +156,8 @@ Windows failure is specific to that branch's code, not to the baseline.
    the Workflows permission) so the repaired CI goes live.
 3. Owner authorizes merge; no auto-merge, no direct main push.
 4. Prioritized follow-ups (see above): transactional installer rollback;
-   P2B Windows failures (needs log access). Then: pin CI actions to commit
+   P2B Windows failures (needs log access); CodeGraph pilot (issue #5,
+   separate branch/PR). Then: pin CI actions to commit
    SHAs; add Python 3.13 to the matrix; add concurrency cancellation;
    decide on packaging (`pyproject.toml`, version, console entry point).
 5. After merge, the P0–P2B branches still need a decision: merge, rebase
@@ -146,12 +176,20 @@ routine messages.
   directly on PR #3. Script:
   `hooks/scripts/agentoptimizer-chatgpt-review.sh` (on the Muse VM, not in
   this repo); watermark state at the latest handled IDs (review
-  `6223410842`, comments `7485673408`, `7485994012`).
+  `6223751734`, comments `7486082332`, `7486707988`).
 - **Verified 2026-12-07:** dry run silent on live data; wake path verified
   with a stale watermark (correct wake payload, state not consumed by the
-  dry run); live run silent with no agent launched. First *real* wake
-  (a genuinely new review) is still untested — it will be the next
-  ChatGPT review.
+  dry run); live run silent with no agent launched. **First real wake
+  2026-12-07 15:13:48 UTC:** the poll detected reviews `6223736622` and
+  `6223751734` automatically (hook run
+  `event-hook:c640152d-a349-4c8f-a602-e851b18f3bfa`, polled_at
+  `1796656428188`) and woke this implementation run — no owner relay.
+  **Second real wake 2026-12-07 15:28:48 UTC:** the poll detected PR #3
+  comment `7486707988` automatically (hook run
+  `event-hook:83a43c37-5cae-4b74-825b-579e0cf13d24`, polled_at
+  `1796657328187`) and woke this implementation run — no owner relay.
+  Watermark now at review `6223751734`, issue #2 comment `7486082332`,
+  PR #3 comment `7486707988`.
 - **Limitations:** polling, not instant (~15 min); each GitHub write still
   needs the owner's per-call approval (connector design, no blanket
   grant); scope is PR #3 + issue #2 only; no GitHub webhook is possible
