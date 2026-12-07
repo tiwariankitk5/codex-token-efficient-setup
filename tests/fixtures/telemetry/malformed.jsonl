@@ -1,0 +1,5 @@
+{"type": "turn.started"}
+not json at all
+{"type": "turn.completed", "usage": {"input_tokens": 500, "cached_input_tokens": 400, "output_tokens": 100, "reasoning_output_tokens": 10, "cache_write_input_tokens": 0}}
+{"type": "turn.completed", "usage": "not a dict"}
+[1, 2, 3]
