@@ -133,6 +133,33 @@ Windows failure is specific to that branch's code, not to the baseline.
 5. After merge, the P0–P2B branches still need a decision: merge, rebase
    onto the new baseline, or keep as separate tracks.
 
+## Coordination mechanism (established 2026-12-07)
+
+ChatGPT's feedback reaches Muse automatically; the owner does not relay
+routine messages.
+
+- **Mechanism:** a polling hook (`agentoptimizer-chatgpt-review`), every
+  15 minutes, reading the public GitHub API (unauthenticated, 3 GETs per
+  poll) for new reviews on PR #3, new comments on PR #3, and new comments
+  on issue #2. On a new item it wakes an agent that reads the feedback,
+  implements corrections on this branch, runs tests, pushes, and replies
+  directly on PR #3. Script:
+  `hooks/scripts/agentoptimizer-chatgpt-review.sh` (on the Muse VM, not in
+  this repo); watermark state at the latest handled IDs (review
+  `6223410842`, comments `7485673408`, `7485994012`).
+- **Verified 2026-12-07:** dry run silent on live data; wake path verified
+  with a stale watermark (correct wake payload, state not consumed by the
+  dry run); live run silent with no agent launched. First *real* wake
+  (a genuinely new review) is still untested — it will be the next
+  ChatGPT review.
+- **Limitations:** polling, not instant (~15 min); each GitHub write still
+  needs the owner's per-call approval (connector design, no blanket
+  grant); scope is PR #3 + issue #2 only; no GitHub webhook is possible
+  (no stable public endpoint on the VM), Actions cannot invoke this
+  agent, labels alone trigger nothing; if the repo goes private the
+  unauthenticated poll breaks. Full report: issue #2 comment
+  `7486082332`.
+
 ## Related branches and commits
 
 - `main` — `6fcf8298fa39a8fd6c0896ec075590fbdfd08db2`
