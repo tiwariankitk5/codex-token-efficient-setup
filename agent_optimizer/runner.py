@@ -173,15 +173,7 @@ class _CampaignLock:
         self._mechanism = None
 
     def _pid_alive(self, pid):
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            return False
-        except PermissionError:
-            return True  # a process exists but is not ours
-        except OSError:
-            return False
-        return True
+        return _pid_is_alive(pid)
 
     def acquire(self):
         try:
@@ -344,6 +336,27 @@ def _remove_worktree(repo_root, path, *, worktree_root=None, campaign_id=None):
             return False, f"git worktree remove failed and rmtree failed: {exc}"
         return False, f"git worktree remove failed (directory removed anyway): {(result.stderr or '').strip()[:300]}"
     return True, None
+
+
+def _pid_is_alive(pid):
+    """Cross-platform process-existence check.
+
+    POSIX: ``os.kill(pid, 0)`` — ``ProcessLookupError`` means dead,
+    ``PermissionError`` means alive but not ours. Windows: CPython's
+    ``os.kill(pid, 0)`` is an existence check too (raises
+    ``ProcessLookupError`` for a dead PID); any other ``OSError`` is
+    treated as dead, since a process we cannot signal is not one we
+    can observe as running.
+    """
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
 
 
 def _popen_kwargs():
