@@ -34,7 +34,8 @@ class FakeAdapter:
 
     def run(self, *, task, worktree, sandbox, timeout, execution_id, jsonl_path,
             session="single", checkpoint_treatment="CP-00"):
-        import os, signal, time
+        import os, time
+        from agent_optimizer.runner import _popen_kwargs, _terminate_process_group
         self.calls += 1
         # Checkpoint experiments: session A investigates and (CP-01)
         # writes a checkpoint; session B completes the task.
@@ -51,7 +52,7 @@ class FakeAdapter:
                     [sys.executable, str(FAKE_AGENT), "--mode", mode],
                     stdin=subprocess.PIPE, stdout=out, stderr=subprocess.PIPE,
                     text=True, encoding="utf-8", cwd=str(worktree),
-                    start_new_session=True)
+                    **_popen_kwargs())
                 try:
                     _, stderr = proc.communicate(input=task, timeout=timeout)
                 except subprocess.TimeoutExpired:
@@ -63,10 +64,7 @@ class FakeAdapter:
                             self.last_child_pid = int(child_file.read_text().strip())
                         except ValueError:
                             pass
-                    try:
-                        os.killpg(proc.pid, signal.SIGKILL)
-                    except (ProcessLookupError, PermissionError):
-                        proc.kill()
+                    _terminate_process_group(proc)
                     _, stderr = proc.communicate()
                     return {"exit_code": None, "timed_out": True,
                             "elapsed_seconds": round(time.monotonic() - started, 3),
@@ -265,7 +263,10 @@ class RunnerTests(unittest.TestCase):
                 ROOT, "0000000000000000000000000000000000000000",
                 Path(tmp) / "wt")
             self.assertFalse(ok)
-            self.assertIn("git worktree add failed", reason)
+            # The revision is rejected before any worktree is created
+            # (existence is checked with ^{commit}, because bare
+            # rev-parse --verify does not check existence for a raw SHA).
+            self.assertIn("revision does not resolve", reason)
             # A manifest whose revision does not match the workload is
             # rejected before any execution.
             manifest = base_manifest(repository_revision="0000000000000000000000000000000000000000")
@@ -600,3 +601,113 @@ class CheckpointExperimentTests(unittest.TestCase):
             self.assertEqual(attempt["status"], "not_run")
             self.assertIn("2 slots", attempt["reason"])
             self.assertEqual(result["executions_used"], 0)
+
+
+class CrossPlatformSafetyTests(unittest.TestCase):
+    def test_lock_fallback_without_fcntl(self):
+        # Simulate Windows (no fcntl): hide the fcntl module and use
+        # the O_EXCL + PID fallback; release must remove exactly
+        # what acquire created.
+        import sys
+        from agent_optimizer import runner
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            (repo / ".git").mkdir(parents=True)
+            saved = sys.modules.get("fcntl")
+            sys.modules["fcntl"] = None
+            try:
+                lock = runner._CampaignLock(repo)
+                ok, reason = lock.acquire()
+                self.assertTrue(ok, reason)
+                self.assertTrue(lock.excl_path.is_file())
+                second = runner._CampaignLock(repo)
+                ok2, _ = second.acquire()
+                self.assertFalse(ok2)  # held by a live process
+                lock.release()
+                self.assertFalse(lock.excl_path.exists())
+                third = runner._CampaignLock(repo)
+                ok3, _ = third.acquire()
+                self.assertTrue(ok3)
+                third.release()
+            finally:
+                if saved is None:
+                    sys.modules.pop("fcntl", None)
+                else:
+                    sys.modules["fcntl"] = saved
+
+    def test_lock_fallback_recovers_stale_lock(self):
+        import os as _os, sys
+        from agent_optimizer import runner
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            (repo / ".git").mkdir(parents=True)
+            saved = sys.modules.get("fcntl")
+            sys.modules["fcntl"] = None
+            try:
+                # A lock file from a dead process (a PID that cannot
+                # be alive: a very large number is not a real PID).
+                excl = repo / ".git" / "agentoptimizer-campaign.lock.excl"
+                excl.write_text("999999999")
+                lock = runner._CampaignLock(repo)
+                ok, reason = lock.acquire()
+                self.assertTrue(ok, reason)
+                lock.release()
+            finally:
+                if saved is None:
+                    sys.modules.pop("fcntl", None)
+                else:
+                    sys.modules["fcntl"] = saved
+
+    def test_terminate_process_group_kills_descendants(self):
+        import os, subprocess as sp, time as _time
+        from agent_optimizer.runner import _popen_kwargs, _terminate_process_group
+        with tempfile.TemporaryDirectory() as tmp:
+            # The descendant is spawned by the parent shell, so it is
+            # in the parent's process group; a plain proc.kill() on
+            # the parent would leave it running.
+            parent = sp.Popen(["bash", "-c", "sleep 30 & echo $! > child.pid; wait"],
+                              stdout=sp.DEVNULL, stderr=sp.DEVNULL, cwd=tmp,
+                              **_popen_kwargs())
+            import time as _time
+            for _ in range(50):
+                if (Path(tmp) / "child.pid").is_file():
+                    break
+                _time.sleep(0.1)
+            child_pid = int((Path(tmp) / "child.pid").read_text().strip())
+            _terminate_process_group(parent)
+            parent.wait(timeout=5)
+            self.assertIsNotNone(parent.poll())
+            if os.name != "nt":
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(child_pid, 0)
+
+    def test_fixture_hash_ignores_generated_caches(self):
+        from agent_optimizer.workload import fixture_content_hash, FIXTURE_FILES
+        before = fixture_content_hash()
+        pyc = Path(ROOT) / "benchmark" / "fixtures" / "sample_repo" / "sample_app" / "__pycache__" / "zzz_test.pyc"
+        try:
+            pyc.write_bytes(b"fake bytecode")
+            self.assertEqual(fixture_content_hash(), before)
+        finally:
+            pyc.unlink(missing_ok=True)
+        self.assertEqual(len(FIXTURE_FILES), 8)
+
+    def test_resolve_fixture_revision_head_fallback(self):
+        from agent_optimizer import runner
+        workload = {"fixture_revision": "0123456789abcdef0123456789abcdef01234567",
+                    "fixture_revision_remote": "89abcdef0123456789abcdef0123456789abcdef",
+                    "fixture_ref": "nonexistent-ref-xyz",
+                    "fixture_content_hash": runner.fixture_content_hash()}
+        revision, source = runner.resolve_fixture_revision(workload, ROOT)
+        self.assertEqual(source, "head_with_matching_content_hash")
+        head = runner._git("rev-parse", "HEAD", cwd=ROOT).stdout.strip()
+        self.assertEqual(revision, head)
+
+    def test_resolve_fixture_revision_refuses_mismatched_content(self):
+        from agent_optimizer import runner
+        workload = {"fixture_revision": "0123456789abcdef0123456789abcdef01234567",
+                    "fixture_revision_remote": "89abcdef0123456789abcdef0123456789abcdef",
+                    "fixture_ref": "nonexistent-ref-xyz",
+                    "fixture_content_hash": "0" * 64}
+        with self.assertRaises(ValueError):
+            runner.resolve_fixture_revision(workload, ROOT)
