@@ -252,3 +252,6 @@ Official upstream resources (check for version changes):
 - [Codex usage dashboard](https://chatgpt.com/codex/settings/usage)
 
 Third-party tools retain their own licenses. This guide does not redistribute their implementation code.
+## Optional Diagram Design skill
+
+For reviewable architecture, security-boundary, workflow and data-model diagrams, this repository supports the [Diagram Design Agent Skill](https://github.com/cathrynlavery/diagram-design) as an **optional, pinned, project-local** installation. From the repo root run `python scripts/install_diagram_design.py` after reviewing the source; verify with `python scripts/install_diagram_design.py --check`. See [Diagram Design setup and privacy notes](docs/DIAGRAM_DESIGN.md). The skill is not part of the application runtime, required tests, or automatic deployment. No agent/machine installation occurs merely by merging this configuration.
