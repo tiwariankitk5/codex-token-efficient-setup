@@ -6,5 +6,8 @@ __pycache__/
 .env.*
 !.env.example
 *.jsonl
+# Synthetic telemetry fixtures only (tests/fixtures/telemetry/*.jsonl).
+# Real session logs stay ignored everywhere else.
+!tests/fixtures/telemetry/*.jsonl
 codex-observation-*.json
 .codex-usage-baseline.json
