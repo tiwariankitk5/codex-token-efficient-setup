@@ -30,7 +30,9 @@ def main():
     p.add_argument("--usage",type=float)
     p.add_argument("--occupancy",type=float)
     p.add_argument("--failures",type=int,default=0)
-    p.add_argument("--no-auto-budget",action="store_true")
+    # P0: budget discovery is off by default; --auto-budget opts in.
+    p.add_argument("--auto-budget",action="store_true",help="Explicitly opt in to local session budget discovery")
+    p.add_argument("--no-auto-budget",action="store_true",help="Deprecated: budget discovery is already off by default")
     p.add_argument("--evidence",action="store_true")
     p.add_argument("--compact",action="store_true")
     for command in ("track-install","upgrade","restore"):
@@ -68,7 +70,8 @@ def main():
     p.add_argument("--override",choices=LEVELS)
     p.add_argument("--relationship",choices=("related","unrelated","unknown"),default="unknown")
     p.add_argument("--config",help="Explicit validated local JSON settings")
-    p.add_argument("--no-auto-budget",action="store_true")
+    p.add_argument("--auto-budget",action="store_true",help="Explicitly opt in to local session budget discovery")
+    p.add_argument("--no-auto-budget",action="store_true",help="Deprecated: budget discovery is already off by default")
     p=sub.add_parser("telemetry",help="Validate a normalized telemetry report")
     p.add_argument("path")
     p = sub.add_parser("tools", help="Inspect task-specific tool recommendations; no configuration changes")
@@ -88,7 +91,7 @@ def main():
     p.add_argument("--thresholds", type=float, nargs=3, default=(50,70,85))
     p = sub.add_parser("plan")
     p.add_argument("agent")
-    p.add_argument("effort", choices=LEVELS)
+    p.add_argument("effort", choices=LEVELS+("native",), help="Effort override, or 'native' for the host native setting (default, P0)")
     for command in ("install","uninstall","rollback"):
         p = sub.add_parser(command)
         p.add_argument("agent")
@@ -140,17 +143,28 @@ def main():
     p.add_argument("--report", help="Explicit normalized telemetry JSON file")
     p = sub.add_parser("usage")
     p.add_argument("session", help="Explicit local Codex JSONL file")
-    p = sub.add_parser("run")
+    p = sub.add_parser("run", help="Native execution by default (P0); use --mode experimental for the preserved advisory path")
     p.add_argument("agent")
     p.add_argument("task")
     p.add_argument("--supported", nargs="*", choices=LEVELS, default=[])
     p.add_argument("--project", default=".")
     p.add_argument("--execute", action="store_true", help="Explicitly authorize one model run; may consume usage")
-    p.add_argument("--no-auto-budget", action="store_true", help="Do not inspect local session logs")
-    p.add_argument("--tool-guidance", action="store_true", help="Append concise advisory tool guidance to this task; does not filter permissions")
+    p.add_argument("--mode", choices=("native","experimental"), default="native", help="Native (default): task verbatim, host native setting, no guidance or budget discovery")
+    p.add_argument("--effort", choices=LEVELS, default=None, help="Explicit effort override; only in native mode when supplied, otherwise host native setting")
+    p.add_argument("--benchmark-control", action="store_true", help="Isolated benchmark-control execution: host isolation flags only, no optimizer guidance")
+    p.add_argument("--auto-budget", action="store_true", help="Explicitly opt in to local session budget discovery (experimental mode only)")
+    p.add_argument("--no-auto-budget", action="store_true", help="Deprecated: budget discovery is already off by default")
+    p.add_argument("--tool-guidance", action="store_true", help="Append concise advisory tool guidance to this task; experimental mode only, does not filter permissions")
     p.add_argument("--usage", type=float, help="User-supplied current quota used percent")
     p.add_argument("--occupancy", type=float, help="User-supplied actual context occupancy percent")
     p.add_argument("--failures", type=int, default=0)
+    p = sub.add_parser("native", help="Native execution bypass (P0 default): task verbatim, host native setting, no optimizer content")
+    p.add_argument("agent")
+    p.add_argument("task")
+    p.add_argument("--project", default=".")
+    p.add_argument("--execute", action="store_true", help="Explicitly authorize one model run; may consume usage")
+    p.add_argument("--effort", choices=LEVELS, default=None, help="Explicit effort override; otherwise host native setting")
+    p.add_argument("--benchmark-control", action="store_true", help="Isolated benchmark-control execution: host isolation flags only, no optimizer guidance")
     p = sub.add_parser("compare")
     p.add_argument("baseline")
     p.add_argument("optimized")
@@ -163,7 +177,7 @@ def main():
             result = probe(a.agent)
         elif a.command == "prepare":
             from .workflow import prepare,compact_guidance
-            result=prepare(a.task,project=a.project,agent=a.agent,supported=a.supported,relationship=a.relationship,usage=a.usage,occupancy=a.occupancy,failures=a.failures,auto_budget=not a.no_auto_budget,evidence=a.evidence)
+            result=prepare(a.task,project=a.project,agent=a.agent,supported=a.supported,relationship=a.relationship,usage=a.usage,occupancy=a.occupancy,failures=a.failures,auto_budget=a.auto_budget and not a.no_auto_budget,evidence=a.evidence)
             if a.compact:
                 print(compact_guidance(result))
                 return 0
@@ -200,7 +214,7 @@ def main():
             from .orchestrator import optimize
             from .config import load_config,DEFAULTS
             settings=load_config(a.config) if a.config else DEFAULTS
-            result=optimize(a.task,agent=a.agent,supported=a.supported,usage=a.usage,occupancy=a.occupancy,failures=a.failures,override=a.override,relationship=a.relationship,auto_budget=settings["auto_budget"] and not a.no_auto_budget,memory_max_chars=settings["memory_max_chars"])
+            result=optimize(a.task,agent=a.agent,supported=a.supported,usage=a.usage,occupancy=a.occupancy,failures=a.failures,override=a.override,relationship=a.relationship,auto_budget=(settings["auto_budget"] or a.auto_budget) and not a.no_auto_budget,memory_max_chars=settings["memory_max_chars"])
         elif a.command == "telemetry":
             from .normalized import inspect_normalized
             result=inspect_normalized(a.path)
@@ -221,7 +235,7 @@ def main():
             else:
                 result = context_policy(a.occupancy,capacity=a.capacity,used=a.used,reserve=a.reserve,thresholds=a.thresholds)
         elif a.command == "plan":
-            result = launch_plan(a.agent,a.effort)
+            result = launch_plan(a.agent, None if a.effort == "native" else a.effort)
         elif a.command in ("install","uninstall","rollback"):
             result = manage(a.project,a.agent,a.command,a.apply)
         elif a.command == "checkpoint":
@@ -257,7 +271,10 @@ def main():
             result = codex_usage(a.session)
         elif a.command == "run":
             from .launcher import run_task
-            result = run_task(a.agent,a.task,a.supported,a.execute,a.project,usage=a.usage,occupancy=a.occupancy,failures=a.failures,auto_budget=not a.no_auto_budget,tool_guidance=a.tool_guidance)
+            result = run_task(a.agent,a.task,a.supported,a.execute,a.project,usage=a.usage,occupancy=a.occupancy,failures=a.failures,auto_budget=a.auto_budget and not a.no_auto_budget,tool_guidance=a.tool_guidance,mode=a.mode,effort=a.effort,benchmark_control=a.benchmark_control)
+        elif a.command == "native":
+            from .launcher import run_task
+            result = run_task(a.agent,a.task,(),a.execute,a.project,mode="native",effort=a.effort,benchmark_control=a.benchmark_control)
         elif a.command == "compare":
             from .benchmark import compare_runs
             from pathlib import Path

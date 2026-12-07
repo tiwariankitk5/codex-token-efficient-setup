@@ -60,6 +60,10 @@ class LiveUsage:
         cache_valid = valid and all(a is not None and b is not None and b <= a for a,b in zip(self.values["input_tokens"], self.values["cached_input_tokens"]))
         totals["uncached_input_tokens"] = inp - cached if cache_valid else None
         return {"completed_turns":self.completed,"failed_turns":self.failed,"malformed_events":self.malformed,
-                "complete_observation":valid,"metrics":{k:{"value":v,"provenance":("derived" if k == "uncached_input_tokens" else "observed") if v is not None else "unavailable"} for k,v in totals.items()},
+                "complete_observation":valid,
+                # P0.4: passive, single-execution observation only.
+                "task_attribution":"single_execution_only",
+                "reasoning_accounting":"reasoning_output_tokens are reported separately and are never added to total_tokens.",
+                "metrics":{k:{"value":v,"provenance":("derived" if k == "uncached_input_tokens" else "observed") if v is not None else "unavailable"} for k,v in totals.items()},
                 "context_occupancy":None,"quota_used_percent":None,"applied_effort":None,
                 "cache":cache_summary(inp,cached,totals["cache_write_input_tokens"],source="live_jsonl") if cache_valid else cache_summary(source="invalid_or_incomplete_cache_observation"),"redundancy":self.redundancy.report()}

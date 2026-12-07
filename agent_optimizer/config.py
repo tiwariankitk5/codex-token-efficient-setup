@@ -1,7 +1,10 @@
 """Explicit local configuration, validated against an allowlist."""
 import json
 from pathlib import Path
-DEFAULTS={"memory_max_chars":4000,"auto_budget":True,"tool_guidance":False}
+# P0.3: no automatic budget discovery. Budget discovery reads local
+# session logs and must be explicitly requested (--auto-budget), never
+# implied by running a task. tool_guidance was already off by default.
+DEFAULTS={"memory_max_chars":4000,"auto_budget":False,"tool_guidance":False}
 def load_config(path):
     p=Path(path)
     if not p.is_file() or p.is_symlink(): raise ValueError("Select a regular configuration file")
