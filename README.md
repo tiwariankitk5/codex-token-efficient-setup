@@ -1,6 +1,29 @@
-# Token-efficient Codex setup on Windows
+# AgentOptimizer — token-efficient setup for Codex and coding agents
 
-> **AgentOptimizer preview:** This repository is evolving into a portable coding-agent optimization skill. Start with [the standalone skill](skills/agent-optimizer/SKILL.md), [quick start](docs/QUICKSTART.md), [architecture](docs/ARCHITECTURE.md) and [release status](docs/RELEASE_STATUS.md). The original Windows setup guide below remains supported as a legacy workflow. No verified savings or automatic runtime switching are claimed.
+**Reduce avoidable context and execution overhead in AI coding agents — locally, measurably, and without inflated savings claims.**
+
+AgentOptimizer is an independent, open-source toolkit for developers who use Codex (and other coding agents) daily and want lower token waste: targeted search instead of full-repo dumps, bounded project checkpoints for resumed work, concise agent instructions, optional integrations (RTK, ripgrep, Serena, Caveman, Ponytail), and a local Python session-usage analyzer so you can measure your own before/after instead of trusting marketing numbers.
+
+- **Who it's for:** Codex desktop/CLI users, and anyone running coding agents on real projects with real usage limits.
+- **Status:** preview, actively maintained by [@tiwariankitk5](https://github.com/tiwariankitk5). Issues and contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Honesty note:** no verified savings percentage or automatic runtime switching is claimed. Terminal-output compression is not the same as model-token or subscription savings; the [research review](docs/RESEARCH_FINDINGS.md) and [limitations](docs/LIMITATIONS.md) say exactly what is and isn't established.
+
+## Quick start
+
+```powershell
+git clone https://github.com/tiwariankitk5/codex-token-efficient-setup.git
+cd codex-token-efficient-setup
+python -B tools/usage_analyzer.py --latest 3 --per-file
+python -B -m unittest discover -s tests -v
+```
+
+Then follow the [quick start](docs/QUICKSTART.md), the [standalone skill](skills/agent-optimizer/SKILL.md), and the [architecture](docs/ARCHITECTURE.md). The full Windows setup guide follows below.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+---
 
 A Windows-first, local-first guide to reducing avoidable Codex context and execution overhead. Includes optional Caveman, Ponytail, RTK, ripgrep and Serena integrations, bounded project checkpoints, and a Python session-usage analyzer. Designed for desktop and CLI users.
 
