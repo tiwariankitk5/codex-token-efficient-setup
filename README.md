@@ -10,6 +10,8 @@ AgentOptimizer is an independent, open-source toolkit for developers who use Cod
 - **Status:** preview, actively maintained by [@tiwariankitk5](https://github.com/tiwariankitk5). Issues and contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Honesty note:** no verified savings percentage or automatic runtime switching is claimed. Terminal-output compression is not the same as model-token or subscription savings; the [research review](docs/RESEARCH_FINDINGS.md) and [limitations](docs/LIMITATIONS.md) say exactly what is and isn't established.
 
+- **Benchmarks:** reproducible A/B protocol in [docs/BENCHMARK_PROTOCOL.md](docs/BENCHMARK_PROTOCOL.md) — results, including negative ones, collected in [issue #9](https://github.com/tiwariankitk5/codex-token-efficient-setup/issues/9). No savings claimed until measured.
+
 ## Quick start
 
 ```powershell
