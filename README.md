@@ -1,5 +1,7 @@
 # AgentOptimizer — token-efficient setup for Codex and coding agents
 
+[![Optimizer tests](https://github.com/tiwariankitk5/codex-token-efficient-setup/actions/workflows/optimizer-tests.yml/badge.svg)](https://github.com/tiwariankitk5/codex-token-efficient-setup/actions/workflows/optimizer-tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 **Reduce avoidable context and execution overhead in AI coding agents — locally, measurably, and without inflated savings claims.**
 
 AgentOptimizer is an independent, open-source toolkit for developers who use Codex (and other coding agents) daily and want lower token waste: targeted search instead of full-repo dumps, bounded project checkpoints for resumed work, concise agent instructions, optional integrations (RTK, ripgrep, Serena, Caveman, Ponytail), and a local Python session-usage analyzer so you can measure your own before/after instead of trusting marketing numbers.
